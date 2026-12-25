@@ -969,7 +969,7 @@ const SAMPLE={pack_name:"生活包範例",scene_id:"souvenir_shop",scene_title:"
 /* === 11b Google Drive 同步 ===
    每個人用自己的 Google 帳號登入，進度存成自己 Drive 裡的一個檔案，彼此看不到。
    權限用 drive.file：只碰得到這個遊戲自己建立的檔案。用戶端 ID 本來就是公開資訊，不是密碼。 */
-const GOOGLE_CLIENT_ID = ""; // Google Cloud 的 OAuth 用戶端 ID；留空就不顯示 Drive 功能
+const GOOGLE_CLIENT_ID = "64627812093-4jdqm5445veh6el0bshu0sddq5cnuait.apps.googleusercontent.com"; // Google Cloud 的 OAuth 用戶端 ID（公開資訊）；留空就不顯示 Drive 功能
 const DRIVE_SCOPE="https://www.googleapis.com/auth/drive.file", DRIVE_FILE="記憶宮殿英文進度.json";
 /** 合併兩份進度：每張卡取最後練習的那份，每日題數按裝置加總，教材取聯集 */
 function mergeState(a,b){
