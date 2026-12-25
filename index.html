@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFF4DF">
+<link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="記憶宮殿"><meta name="referrer" content="no-referrer">
+<title>記憶宮殿英文</title>
+<!--
+  記憶宮殿英文：單一檔案、純前端，不需要後端或付費 API。
+  程式分區（搜尋「=== 」可快速跳轉）：
+    1 教材資料 SCENES_DATA   2 場景插畫        3 小工具
+    4 儲存與教材合併         5 SRS 複習引擎    6 語音與音效
+    7 畫面                   8 詞彙卡片        9 遊戲
+    10 純聽模式              11 匯入匯出與 Drive 同步   12 事件與啟動
+-->
+<style>
+:root{
+  --paper:#FFF9EE; --wash:#FFEFD2; --card:#FFFFFF; --ink:#3A2930; --soft:#755F61; --line:#EBD9BC;
+  --brand:#C43F1D; --brand-d:#9E2F12; --sun:#F5B335; --leaf:#24714F; --leaf-bg:#E1F1E4; --rose-bg:#FFE6DC; --sky:#CFE7E6;
+  --r:18px; --nav:68px;
+  --en:"Avenir Next Rounded","SF Pro Rounded",ui-rounded,"Nunito","Segoe UI",system-ui,sans-serif;
+  --zh:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{color-scheme:light;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 var(--zh);padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom) + 16px)}
+h1,h2,h3,p{margin:0} h1{font-size:1.6rem;line-height:1.3} h2{font-size:1.25rem;line-height:1.4} h3{font-size:1rem}
+button,select,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #2A6F97;outline-offset:2px}
+.en{font-family:var(--en);overflow-wrap:anywhere}
+.soft{color:var(--soft)} .small{font-size:.875rem}
+.wrap{max-width:980px;margin:0 auto;padding:16px}
+.stack{display:grid;gap:16px} .stack>*{min-width:0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between} .between>div:first-child{flex:1 1 0;min-width:0}
+
+/* 頂列：急救句型固定在右上角，不會蓋住作答按鈕 */
+.top{position:sticky;top:0;z-index:20;background:var(--wash);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.top .wrap{display:flex;align-items:center;gap:12px;padding-top:8px;padding-bottom:8px}
+.brand{font-weight:800;font-size:1.05rem;white-space:nowrap;background:none;border:0;padding:8px 0}
+.streak{margin-left:auto;font-weight:700;font-size:.9rem;white-space:nowrap}
+.sos{background:var(--ink);color:#fff;border:0;border-radius:999px;padding:10px 16px;min-height:44px;font-weight:700;white-space:nowrap}
+
+.nav{position:fixed;inset:auto 0 0;z-index:20;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.nav div{max-width:980px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr)}
+.nav button{height:var(--nav);border:0;background:none;font-size:.8rem;font-weight:600;color:var(--soft);line-height:1.5}
+.nav i{display:block;font-style:normal;font-size:1.35rem;line-height:1.2}
+.nav [aria-current]{color:var(--brand-d);box-shadow:inset 0 4px 0 var(--brand)}
+.badge{background:var(--brand);color:#fff;border-radius:99px;font-size:.72rem;padding:1px 7px;margin-left:3px}
+
+.btn{min-height:52px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-weight:700;padding:10px 18px}
+.btn:hover{border-color:var(--sun)} .btn:active{transform:translateY(1px)}
+.btn.main{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.main:hover{background:var(--brand-d)}
+.btn.big{min-height:60px;font-size:1.1rem;width:100%}
+.btn.mini{min-height:44px;padding:6px 14px;font-size:.92rem}
+.btn[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.box{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+select,textarea{width:100%;border:2px solid var(--line);border-radius:12px;background:#fff;padding:12px;min-height:52px}
+textarea{min-height:150px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+.field{display:grid;gap:6px;font-weight:700}
+
+/* 首頁 */
+.today{background:var(--wash);border-radius:24px;padding:22px;display:grid;gap:14px}
+.dots{display:flex;gap:8px;flex-wrap:wrap}
+.dots i{flex:1 1 24px;max-width:64px;height:14px;border-radius:99px;background:#fff;border:1px solid var(--line)}
+.dots i.on{background:var(--sun);border-color:var(--sun)}
+.floor{display:grid;grid-template-columns:72px 190px 1fr;align-items:center;width:100%;padding:0;text-align:left;border:1px solid var(--line);background:var(--card);overflow:hidden}
+.floors{display:grid} .floor+.floor{border-top:0}
+.floor:first-child{border-radius:var(--r) var(--r) 0 0} .floor:last-child{border-radius:0 0 var(--r) var(--r)}
+.floor:first-child:last-child{border-radius:var(--r)}
+.floor:hover{background:#FFFCF5}
+.floor .no{font:800 1.5rem var(--en);text-align:center;color:var(--brand-d)}
+.floor .pic{height:132px;overflow:hidden;background:var(--wash)} .floor .pic svg,.floor .pic img{width:100%;height:100%;display:block;object-fit:cover}
+.floor .txt{padding:14px 18px;display:grid;gap:6px;min-width:0}
+.meter{height:10px;background:#F3E6CE;border-radius:9px;overflow:hidden} .meter i{display:block;height:100%;background:var(--leaf);border-radius:9px}
+
+/* 場景 */
+.map{position:relative;width:min(100%,calc((100dvh - 210px)*4/3));min-width:min(100%,560px);margin:0 auto;aspect-ratio:4/3;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:var(--wash)}
+.map>svg,.map>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pin{position:absolute;transform:translate(-50%,-22px);border:0;background:none;padding:0;min-width:56px;display:grid;justify-items:center;gap:2px}
+.pin b{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:800 1.05rem var(--en);background:#fff;border:4px solid var(--brand);box-shadow:0 2px 6px #3a293055;transition:transform .15s}
+.pin:hover b{transform:scale(1.1)}
+.pin span{background:var(--ink);color:#fff;font-size:.78rem;line-height:1.35;font-weight:600;border-radius:7px;padding:2px 7px;white-space:nowrap}
+.pin.m1 b{border-color:var(--sun)} .pin.m2 b{border-color:var(--leaf)} .pin.leech b{border-style:dashed}
+.pin.right b{background:var(--leaf);border-color:var(--leaf);color:#fff;animation:pop .45s} .pin.wrong b{background:#8A6D6A;border-color:#8A6D6A;color:#fff}
+.words{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.word{display:grid;grid-template-columns:34px 1fr;gap:10px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;min-height:64px}
+.word:hover{border-color:var(--sun)} .word .n{font:800 1.2rem var(--en);color:var(--brand-d)} .word strong{display:block;line-height:1.4}
+
+/* 對話框與卡片 */
+dialog{border:0;border-radius:22px;padding:0;color:inherit;background:var(--paper);width:min(660px,calc(100vw - 20px));max-height:min(90dvh,900px);overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:#3a2930a6}
+.dhead{position:sticky;top:0;z-index:2;background:var(--paper);display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px 10px 20px;border-bottom:1px solid var(--line)}
+.dbody{padding:18px 20px 22px;display:grid;gap:18px} .dbody>*{min-width:0}
+.term{font:800 1.75rem/1.25 var(--en);overflow-wrap:anywhere}
+.hook{background:#FFE3A3;border-radius:16px;padding:14px 16px;font-size:1.06rem}
+.cardpic{width:100%;max-height:260px;object-fit:cover;border-radius:16px}
+.sec h3{margin-bottom:6px;color:var(--brand-d)}
+.say{display:grid;grid-template-columns:1fr 48px;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.say+.say{margin-top:8px}
+.play{width:48px;height:48px;border-radius:50%;border:2px solid var(--line);background:#fff;font-size:1.1rem;padding:0}
+.fix{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#fff} .fix p{padding:10px 14px} .fix .no{background:var(--rose-bg);text-decoration:line-through;text-decoration-color:var(--brand)} .fix .ok{background:var(--leaf-bg);font-weight:700}
+
+/* 遊戲 */
+#fb{scroll-margin:76px 0 calc(var(--nav) + env(safe-area-inset-bottom) + 14px)}
+.game{max-width:760px;margin:0 auto}
+.prompt{background:var(--wash);border-radius:20px;padding:20px;display:grid;gap:10px;justify-items:start}
+.prompt .en{font-size:1.35rem;font-weight:700;line-height:1.4}
+.blank{display:inline-block;min-width:88px;border-bottom:4px solid var(--brand)}
+.opts{display:grid;gap:12px} .opts.two{grid-template-columns:1fr 1fr}
+.opt{min-height:64px;text-align:left;border:2px solid var(--line);border-radius:16px;background:#fff;padding:14px 18px;font:700 1.08rem/1.4 var(--en)}
+.two .opt{text-align:center;font-size:1.25rem;min-height:92px}
+.opt:hover:enabled{border-color:var(--sun)} .opt:disabled{cursor:default}
+.opt.right{background:var(--leaf-bg);border-color:var(--leaf);animation:pop .45s} .opt.wrong{background:#F6EEE9;border-color:#B79C94}
+.slots{min-height:76px;border-bottom:4px solid var(--sun);display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 4px}
+.bank{display:flex;flex-wrap:wrap;gap:10px;min-height:60px}
+.tile{min-height:52px;min-width:52px;border:2px solid var(--line);border-bottom-width:5px;border-radius:13px;background:#fff;padding:8px 16px;font:700 1.15rem var(--en)}
+.tile:disabled{opacity:.3;text-decoration:line-through} .shake{animation:shake .35s}
+.tip{background:#FFE3A3;border-radius:14px;padding:12px 16px}
+.fb{border-radius:20px;padding:18px;display:grid;gap:12px;background:var(--leaf-bg);animation:rise .25s} .fb.miss{background:var(--rose-bg)}
+.pop{background:var(--ink);color:#fff;border-radius:99px;padding:3px 12px;font-size:.85rem;font-weight:700}
+.spark{position:fixed;z-index:60;pointer-events:none;width:11px;height:11px;border-radius:3px;animation:fly .8s ease-out forwards}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.mode{text-align:left;border:1px solid var(--line);border-radius:var(--r);background:#fff;padding:16px;min-height:112px;display:block} .mode:hover{border-color:var(--sun)} .mode b{display:block;font-size:1.08rem}
+
+/* 純聽 */
+.radio{background:var(--ink);color:#fff;border-radius:26px;padding:30px 20px;text-align:center;display:grid;gap:14px;justify-items:center}
+.radio .term{min-height:2.5em;display:grid;place-items:center} .radio .soft{color:#E6D3C6}
+.deck{display:flex;gap:16px;align-items:center} .deck button{width:60px;height:60px;border-radius:50%;border:2px solid #8b7379;background:none;color:#fff;font-size:1.25rem;padding:0}
+.deck .go{width:84px;height:84px;background:var(--sun);border-color:var(--sun);color:var(--ink);font-size:1.8rem}
+.toast{position:fixed;left:50%;bottom:calc(var(--nav) + 20px);transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:14px;padding:12px 18px;z-index:70;max-width:calc(100vw - 32px);width:max-content}
+
+@media (min-width:800px){.pin b{width:54px;height:54px;font-size:1.3rem}.pin span{font-size:.95rem}.pin{transform:translate(-50%,-27px)}}
+@keyframes pop{40%{transform:scale(1.07)}} @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes rise{from{transform:translateY(12px);opacity:0}} @keyframes fly{to{transform:translate(var(--x),var(--y)) rotate(260deg);opacity:0}}
+@media (max-width:600px){
+  .wrap{padding:12px} .floor{grid-template-columns:48px 104px 1fr} .floor .pic{height:118px} .floor .txt{padding:10px 12px}
+  .streak small{display:none} .term{font-size:1.5rem} .pin b{width:38px;height:38px;border-width:3px} .pin{min-width:48px;min-height:58px;transform:translate(-50%,-19px)} .pin span{font-size:.7rem;padding:1px 5px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.spark{display:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <button class="brand" data-act="go" data-v="home">記憶宮殿英文</button>
+  <span class="streak" id="streak"></span>
+  <button class="sos" data-act="sos">🛟 急救句型</button>
+</div></header>
+<main class="wrap" id="app"></main>
+<nav class="nav" aria-label="主選單"><div id="nav"></div></nav>
+<dialog id="dlg" aria-label="詳細內容"></dialog>
+<div id="live" role="status" aria-live="polite"></div>
+<script>
+"use strict";
+/* === 1 教材資料 === 欄位與「教材轉換器」的輸出相同。
+   另有三個選填欄位讓題目更精準：cloze（二選一的情境句）、reply_distractors（對話的錯誤選項）、chinglish_fix.zh。
+   沒有這三個欄位的教材包也能玩，程式會自動出題。image_url 填入圖片網址即可替換插畫或加上卡片圖。 */
+const SCENES_DATA = [
+{ "pack_name": "旅行生存包 Vol.1", "scene_id": "airport_checkin", "scene_title": "機場報到", "level": 1, "image_url": "", "cards": [
+  {"id":"ap_001","term":"I'd like to check in.","phonetic":"/aɪd ˈlaɪk tə ˌtʃɛk ˈɪn/","pos":"phrase","zh":"我想辦理報到。","tense":"present",
+   "memory_hook":"櫃台人員在你的名字旁打一個大勾（check），閘門一開，你就進（in）得去了。","connected_speech":"check in → che-kin；like to 的 to 唸得很輕，像 tə","polite_tip":"用 I'd like to… 取代 I want to…，語氣馬上變柔和。",
+   "chinglish_fix":{"wrong":"I want to check in my flight.","right":"I'd like to check in for my flight.","note":"報到「搭某班飛機」要說 check in for，少了 for 聽起來怪怪的。","zh":"我想辦理這班飛機的報到。"},"distractor_words":["want","on"],
+   "dialogue":[{"role":"A","en":"Good morning. How can I help you?","zh":"早安，需要什麼服務？"},{"role":"B","en":"Hi, I'd like to check in for my flight to Tokyo.","zh":"你好，我要辦理飛東京的報到。"}],"reply_distractors":["Hi, I'd like to check out of my room.","I'm fine, thank you. And you?"],
+   "confusing_pairs":[{"word":"check out","zh":"退房","diff":"住進去、報到是 in；離開是 out。"}],"cloze":{"en":"Let's ___ at the airport two hours before our flight.","zh":"我們在起飛前兩小時到機場報到吧。","answer":"check in","wrong":"check out","why":"搭機前的報到是 check in，退房才是 check out。"},"hotspot":{"x":47,"y":59,"label":"報到櫃台"},"image_url":""},
+  {"id":"ap_002","term":"window seat","phonetic":"/ˈwɪndoʊ sit/","pos":"noun","zh":"靠窗的座位","tense":"present",
+   "memory_hook":"整張臉貼在窗戶（window）上看雲海，屁股黏在座位（seat）上不肯起來。","connected_speech":"have a → ha-və；Could I → cu-dai","polite_tip":"用 Could I have a window seat? 取代 I want a window seat.",
+   "chinglish_fix":{"wrong":"I want to sit window.","right":"Could I have a window seat?","note":"把「靠窗座位」當成一樣東西，直接跟對方要就好。","zh":"可以給我靠窗的座位嗎？"},"distractor_words":["sit","want"],
+   "dialogue":[{"role":"A","en":"Would you prefer a window or an aisle seat?","zh":"您想要靠窗還是靠走道？"},{"role":"B","en":"Could I have a window seat, please?","zh":"可以給我靠窗的座位嗎？"}],"reply_distractors":["Yes, I have a window at home.","I have two bags to check."],
+   "confusing_pairs":[{"word":"aisle seat","zh":"靠走道的座位","diff":"aisle 的 s 不發音，唸起來跟 I'll 一樣。"},{"word":"sit","zh":"坐下","diff":"seat 是座位，sit 是坐下的動作；seat 的音拉得比較長。"}],"cloze":{"en":"Excuse me, I think this is my ___.","zh":"不好意思，這應該是我的座位。","answer":"seat","wrong":"sit","why":"seat 是「座位」這個東西，sit 是「坐下」這個動作。"},"hotspot":{"x":19,"y":24,"label":"靠窗座位"},"image_url":""},
+  {"id":"ap_003","term":"How many bags can I check?","phonetic":"/haʊ ˌmɛni ˈbæɡz kən aɪ ˈtʃɛk/","pos":"phrase","zh":"我可以託運幾件行李？","tense":"present",
+   "memory_hook":"行李箱排隊跳上秤，每跳上一個就蓋一個勾勾（check），然後咻一聲滑進貨艙。","connected_speech":"can I → kə-nai，can 會唸得很輕","polite_tip":null,
+   "chinglish_fix":{"wrong":"I can check how many luggages?","right":"How many bags can I check?","note":"問數量時，把 How many ＋ 東西整組搬到最前面。","zh":"我可以託運幾件行李？"},"distractor_words":["luggages","much"],
+   "dialogue":[{"role":"A","en":"Are you checking any bags today?","zh":"今天有要託運的行李嗎？"},{"role":"B","en":"Yes. How many bags can I check?","zh":"有，我可以託運幾件？"}],"reply_distractors":["Yes, I checked my email.","No, the bus is over there."],
+   "confusing_pairs":[{"word":"luggage","zh":"行李（總稱）","diff":"luggage 後面不加 s；要數幾件就用 bags。"},{"word":"carry-on","zh":"手提行李","diff":"carry-on 帶上飛機，checked bag 送進貨艙。"}],"cloze":{"en":"I have two ___ to check.","zh":"我有兩件行李要託運。","answer":"bags","wrong":"luggages","why":"luggage 不會加 s，要數件數用 bags 最簡單。"},"hotspot":{"x":81,"y":69,"label":"行李秤"},"image_url":""},
+  {"id":"ap_004","term":"I lost my boarding pass.","phonetic":"/aɪ ˈlɔst maɪ ˈbɔrdɪŋ pæs/","pos":"phrase","zh":"我的登機證弄丟了。","tense":"past",
+   "memory_hook":"登機證長出翅膀先飛走了，你站在報到機前，手裡只剩空氣。","connected_speech":"lost my → los-my，t 幾乎聽不到","polite_tip":"先說 Excuse me，後面補一句 Could you help me?，對方會更樂意幫忙。",
+   "chinglish_fix":{"wrong":"My boarding pass is disappear.","right":"I lost my boarding pass.","note":"東西已經弄丟了，直接說 I lost…，不用繞去講「它不見」。","zh":"我的登機證弄丟了。"},"distractor_words":["lose","was"],
+   "dialogue":[{"role":"A","en":"You look worried. Is everything okay?","zh":"你看起來很擔心，還好嗎？"},{"role":"B","en":"I lost my boarding pass. Could I get a new one?","zh":"我的登機證弄丟了，可以補一張嗎？"}],"reply_distractors":["I passed the exam last week.","I'd like it with less ice."],
+   "confusing_pairs":[{"word":"passport","zh":"護照","diff":"pass 是登機證，passport 是護照，機場兩個都要帶。"},{"word":"boarding gate","zh":"登機門","diff":"pass 拿在手上，gate 是走過去的地方。"}],"cloze":{"en":"You need a ___ to get on the plane.","zh":"你需要登機證才能上飛機。","answer":"boarding pass","wrong":"boarding gate","why":"拿在手上的是 pass；gate 是登機的那道門。"},"hotspot":{"x":16,"y":67,"label":"自助報到機"},"image_url":""},
+  {"id":"ap_005","term":"Where is the boarding gate?","phonetic":"/wɛr ɪz ðə ˈbɔrdɪŋ ɡeɪt/","pos":"phrase","zh":"登機門在哪裡？","tense":"present",
+   "memory_hook":"一扇巨大的門（gate）站在走廊盡頭對你揮手：「我在這裡！」","connected_speech":"Where is → whe-riz","polite_tip":"前面加 Excuse me，再問路，聽起來更客氣。",
+   "chinglish_fix":{"wrong":"Gate 12 is where?","right":"Where is Gate 12?","note":"Where 要衝到最前面；有號碼的登機門前面不用加 the。","zh":"12 號登機門在哪裡？"},"distractor_words":["the","at"],
+   "dialogue":[{"role":"A","en":"Your flight leaves from Gate 12.","zh":"您的班機在 12 號登機門。"},{"role":"B","en":"Thanks. Where is Gate 12?","zh":"謝謝，請問 12 號登機門在哪裡？"}],"reply_distractors":["Thanks. I have twelve bags.","Yes, I'm from Taiwan."],
+   "confusing_pairs":[{"word":"get","zh":"得到、拿到","diff":"gate 的嘴型會滑動（給一特），get 短短一聲就結束。"}],"cloze":{"en":"Please go to ___ 12. Your flight is boarding.","zh":"請前往 12 號登機門，您的班機正在登機。","answer":"Gate","wrong":"Get","why":"gate 是登機門，get 是得到；聽的時候注意 gate 的音比較長。"},"hotspot":{"x":84,"y":25,"label":"登機門"},"image_url":""},
+  {"id":"ap_006","term":"When will we start boarding?","phonetic":"/wɛn wɪl wi ˌstɑrt ˈbɔrdɪŋ/","pos":"phrase","zh":"我們什麼時候開始登機？","tense":"future",
+   "memory_hook":"航班看板（board）上的字啪啪啪翻動，翻完那一刻，全部的人同時站起來排隊。","connected_speech":"When will we → when-wəl-wi，will 輕輕帶過","polite_tip":"Do you know when we'll start boarding? 聽起來更客氣。",
+   "chinglish_fix":{"wrong":"We when will start boarding?","right":"When will we start boarding?","note":"問時間，When 放第一個，will 緊跟在後。","zh":"我們什麼時候開始登機？"},"distractor_words":["be","are"],
+   "dialogue":[{"role":"A","en":"Your flight is delayed by thirty minutes.","zh":"您的班機延誤三十分鐘。"},{"role":"B","en":"I see. When will we start boarding?","zh":"了解，那我們什麼時候開始登機？"}],"reply_distractors":["I see. The movie was boring.","I see. I'd like a hot latte."],
+   "confusing_pairs":[{"word":"boring","zh":"無聊的","diff":"boarding 中間有 d 的音，少了它就變成「無聊」。"}],"cloze":{"en":"We will start ___ in ten minutes.","zh":"我們十分鐘後開始登機。","answer":"boarding","wrong":"boring","why":"boarding 是登機，boring 是無聊，差一個 d。"},"hotspot":{"x":51,"y":16,"label":"航班看板"},"image_url":""}
+]},
+{ "pack_name": "旅行生存包 Vol.1", "scene_id": "cafe_order", "scene_title": "咖啡廳點餐", "level": 1, "image_url": "", "cards": [
+  {"id":"cf_001","term":"Could I have a latte?","phonetic":"/kʊd aɪ hæv ə ˈlɑteɪ/","pos":"phrase","zh":"可以給我一杯拿鐵嗎？","tense":"present",
+   "memory_hook":"你一開口說 Could，店員頭上就冒出一朵愛心奶泡；說 Give me，奶泡立刻塌掉。","connected_speech":"Could I have a → cu-dai-ha-və","polite_tip":"用 Could I have… 取代 I want… 或 Give me…，點什麼都通用。",
+   "chinglish_fix":{"wrong":"Give me one hot latte.","right":"Could I have a hot latte?","note":"「給我一杯」直翻成 Give me 很像在下命令。","zh":"可以給我一杯熱拿鐵嗎？"},"distractor_words":["give","want"],
+   "dialogue":[{"role":"A","en":"Hi there! What can I get for you?","zh":"嗨！想點什麼？"},{"role":"B","en":"Could I have a hot latte, please?","zh":"可以給我一杯熱拿鐵嗎？"}],"reply_distractors":["You can get on the bus.","I got up at seven."],
+   "confusing_pairs":[{"word":"Do you have…?","zh":"你們有賣…嗎？","diff":"Do you have 是問有沒有，Could I have 才是我要點。"}],"cloze":{"en":"___ I have a latte, please?","zh":"可以給我一杯拿鐵嗎？","answer":"Could","wrong":"Do","why":"點餐用 Could I have…；Do I have… 會變成「我有拿鐵嗎？」"},"hotspot":{"x":17,"y":46,"label":"點餐櫃台"},"image_url":""},
+  {"id":"cf_002","term":"For here or to go?","phonetic":"/fər ˈhɪr ɔr tə ˈɡoʊ/","pos":"phrase","zh":"內用還是外帶？","tense":"present",
+   "memory_hook":"左邊的瓷杯坐著不動說 here，右邊的紙杯長出兩隻腳，咚咚咚 go 出門。","connected_speech":"整句黏成 fər-hee-rər-tə-go，只有 here 和 go 聽得清楚","polite_tip":"回答時加個 please：To go, please.",
+   "chinglish_fix":{"wrong":"I want take outside.","right":"I'd like it to go.","note":"「外帶」固定就是 to go，不用把「帶」和「外面」翻出來。","zh":"我要外帶。"},"distractor_words":["take","outside"],
+   "dialogue":[{"role":"A","en":"For here or to go?","zh":"內用還是外帶？"},{"role":"B","en":"To go, please.","zh":"外帶，謝謝。"}],"reply_distractors":["Yes, I'm here.","No, I don't go there."],
+   "confusing_pairs":[{"word":"take off","zh":"起飛、脫掉","diff":"外帶可說 to go 或 takeout；take off 是飛機起飛。"}],"cloze":{"en":"I can't stay. Can I get this coffee to ___?","zh":"我不能久留，這杯咖啡可以外帶嗎？","answer":"go","wrong":"out","why":"外帶固定說 to go。"},"hotspot":{"x":50,"y":49,"label":"外帶取餐區"},"image_url":""},
+  {"id":"cf_003","term":"less ice","phonetic":"/ˌlɛs ˈaɪs/","pos":"phrase","zh":"少冰","tense":"present",
+   "memory_hook":"冰塊們在杯子裡玩大風吹，less 一喊，一半的冰塊跳出杯外。","connected_speech":"less ice → le-sice，聽起來像一個字","polite_tip":"Could I get it with less ice, please? 比 Less ice! 客氣很多。",
+   "chinglish_fix":{"wrong":"I want little ice.","right":"Can I get it with less ice?","note":"「少冰」是比平常少，用 less；美國店員也常說 light ice。","zh":"可以幫我做少冰嗎？"},"distractor_words":["little","few"],
+   "dialogue":[{"role":"A","en":"How would you like your iced tea?","zh":"您的冰茶要怎麼調整？"},{"role":"B","en":"Can I get it with less ice, please?","zh":"可以幫我少冰嗎？"}],"reply_distractors":["I like it very much, thank you.","It's next to the window."],
+   "confusing_pairs":[{"word":"fewer","zh":"比較少的（可以數）","diff":"冰整堆算用 less；一顆一顆數得出來的東西用 fewer。"}],"cloze":{"en":"Could I have ___ ice? It's too cold for me.","zh":"可以少冰嗎？對我來說太冰了。","answer":"less","wrong":"fewer","why":"冰是一整堆，用 less；fewer 留給數得出來的東西。"},"hotspot":{"x":49,"y":18,"label":"冰塊與糖漿"},"image_url":""},
+  {"id":"cf_004","term":"Is anyone sitting here?","phonetic":"/ɪz ˈɛniˌwʌn ˈsɪtɪŋ hɪr/","pos":"phrase","zh":"這裡有人坐嗎？","tense":"present",
+   "memory_hook":"你對著空椅子問，椅子上隱形的客人舉手：「anyone？我在！」","connected_speech":"Is anyone → i-zeni-one","polite_tip":"前面加 Excuse me。對方回 No, go ahead. 是「沒人，請坐」。",
+   "chinglish_fix":{"wrong":"Here has people?","right":"Is anyone sitting here?","note":"英文不說「這裡有人」，而是問「有誰正坐在這裡嗎」。","zh":"這裡有人坐嗎？"},"distractor_words":["has","people"],
+   "dialogue":[{"role":"A","en":"Is anyone sitting here?","zh":"這裡有人坐嗎？"},{"role":"B","en":"No, go ahead.","zh":"沒有，請坐。"}],"reply_distractors":["Yes, anyone can swim.","I'm from Taiwan."],
+   "confusing_pairs":[{"word":"everyone","zh":"每個人","diff":"anyone 是「有沒有任何人」，everyone 是「大家全部」。"}],"cloze":{"en":"Excuse me, is ___ sitting here?","zh":"不好意思，這裡有人坐嗎？","answer":"anyone","wrong":"everyone","why":"問「有沒有人」用 anyone；everyone 會變成「大家都坐這嗎」。"},"hotspot":{"x":23,"y":80,"label":"空座位"},"image_url":""},
+  {"id":"cf_005","term":"This isn't what I ordered.","phonetic":"/ðɪs ˈɪzənt wʌt aɪ ˈɔrdərd/","pos":"phrase","zh":"這不是我點的。","tense":"past",
+   "memory_hook":"你點拿鐵，端來的卻是一隻章魚燒大餐，你和章魚尷尬對看三秒。","connected_speech":"what I ordered → wʌ-dai-or-dərd","polite_tip":"Sorry, I don't think this is what I ordered. 更委婉，店員不尷尬。",
+   "chinglish_fix":{"wrong":"This is not my order food.","right":"This isn't what I ordered.","note":"「我點的東西」說 what I ordered，點餐已經發生了，尾巴有 ed。","zh":"這不是我點的。"},"distractor_words":["order","food"],
+   "dialogue":[{"role":"A","en":"Here's your cappuccino. Enjoy!","zh":"您的卡布奇諾，請慢用！"},{"role":"B","en":"Sorry, this isn't what I ordered. I asked for a latte.","zh":"不好意思，這不是我點的，我點的是拿鐵。"}],"reply_distractors":["Sorry, I'm late for the meeting.","I'll order a taxi for you."],
+   "confusing_pairs":[{"word":"order","zh":"點餐（平常或現在）","diff":"剛剛點過了是 ordered，尾巴的 d 很輕，仔細聽。"}],"cloze":{"en":"I ___ a latte ten minutes ago, but it's not here yet.","zh":"我十分鐘前點了拿鐵，但還沒來。","answer":"ordered","wrong":"order","why":"十分鐘前就點了，已經發生的事用 ordered。"},"hotspot":{"x":75,"y":77,"label":"送錯的餐點"},"image_url":""},
+  {"id":"cf_006","term":"What's the Wi-Fi password?","phonetic":"/wʌts ðə ˈwaɪfaɪ ˈpæswɜrd/","pos":"phrase","zh":"Wi-Fi 密碼是多少？","tense":"present",
+   "memory_hook":"牆上的 Wi-Fi 圖案是守門員，要說出通關（pass）的字（word）才放你上網。","connected_speech":"What's the → wʌts-thə，the 輕輕帶過","polite_tip":"Could I get the Wi-Fi password? 會更有禮貌。",
+   "chinglish_fix":{"wrong":"Wi-Fi password is how much?","right":"What's the Wi-Fi password?","note":"問密碼用 What，how much 是問價錢。","zh":"Wi-Fi 密碼是多少？"},"distractor_words":["how","much"],
+   "dialogue":[{"role":"A","en":"Is there anything else I can help you with?","zh":"還有什麼需要幫忙的嗎？"},{"role":"B","en":"Yes, what's the Wi-Fi password?","zh":"有，請問 Wi-Fi 密碼是多少？"}],"reply_distractors":["Yes, here's my passport.","Nice to meet you, too."],
+   "confusing_pairs":[{"word":"passport","zh":"護照","diff":"password 是密碼（字），passport 是護照（過港口用）。"}],"cloze":{"en":"I can't get online. What's the Wi-Fi ___?","zh":"我連不上網，Wi-Fi 密碼是多少？","answer":"password","wrong":"passport","why":"上網要 password（密碼），出國才要 passport（護照）。"},"hotspot":{"x":83,"y":18,"label":"Wi-Fi 告示"},"image_url":""}
+]},
+{ "pack_name": "旅行生存包 Vol.1", "scene_id": "hotel_lobby", "scene_title": "飯店大廳", "level": 1, "image_url": "", "cards": [
+  {"id":"ht_001","term":"I booked a room online.","phonetic":"/aɪ ˈbʊkt ə ˈrum ˌɑnˈlaɪn/","pos":"phrase","zh":"我在網路上訂了房間。","tense":"past",
+   "memory_hook":"你翻開一本書（book），書裡彈出一間立體房間，門牌上寫著你的名字。","connected_speech":"booked a → book-tə","polite_tip":"也可以說 I have a reservation under Chen.，報上姓氏最快。",
+   "chinglish_fix":{"wrong":"I have book a room on internet.","right":"I booked a room online.","note":"已經訂好了用 booked；online 自己就有「在網路上」的意思。","zh":"我在網路上訂了房間。"},"distractor_words":["book","on"],
+   "dialogue":[{"role":"A","en":"Welcome! Do you have a reservation?","zh":"歡迎光臨！請問有訂房嗎？"},{"role":"B","en":"Yes, I booked a room online. My name is Chen.","zh":"有，我在網路上訂了房間，我姓陳。"}],"reply_distractors":["Yes, I read that book online.","No, breakfast was great."],
+   "confusing_pairs":[{"word":"reservation","zh":"預訂","diff":"book 是「訂」這個動作，reservation 是「訂好的那筆紀錄」。"},{"word":"reception","zh":"接待櫃台","diff":"reception 是櫃台，reservation 是預訂。"}],"cloze":{"en":"Hi, I have a ___ under the name Chen.","zh":"你好，我有用陳這個姓氏預訂。","answer":"reservation","wrong":"reception","why":"reservation 是預訂紀錄，reception 是接待櫃台。"},"hotspot":{"x":48,"y":57,"label":"接待櫃台"},"image_url":""},
+  {"id":"ht_002","term":"Is breakfast included?","phonetic":"/ɪz ˈbrɛkfəst ɪnˈkludɪd/","pos":"phrase","zh":"有含早餐嗎？","tense":"present",
+   "memory_hook":"房卡一刷，太陽蛋和培根從卡片裡蹦出來：「我們也包含在內！」","connected_speech":"breakfast included → brek-fəs-tin-clu-did","polite_tip":null,
+   "chinglish_fix":{"wrong":"The price have breakfast or not?","right":"Is breakfast included in the price?","note":"問「有含嗎」用 included，不用 have，也不用補 or not。","zh":"房價有含早餐嗎？"},"distractor_words":["have","include"],
+   "dialogue":[{"role":"A","en":"Your room is 180 dollars a night.","zh":"您的房間一晚 180 美元。"},{"role":"B","en":"Is breakfast included?","zh":"有含早餐嗎？"}],"reply_distractors":["I had eggs this morning.","It's half past eight."],
+   "confusing_pairs":[{"word":"excluded","zh":"不包含的","diff":"in 是在裡面（含），ex 是在外面（不含）。"}],"cloze":{"en":"Breakfast is ___, so you don't need to pay for it.","zh":"早餐已包含在內，不用另外付錢。","answer":"included","wrong":"excluded","why":"不用另外付錢，代表包含在內：included。"},"hotspot":{"x":15,"y":28,"label":"早餐餐廳"},"image_url":""},
+  {"id":"ht_003","term":"Could I leave my bags here?","phonetic":"/kʊd aɪ ˌliv maɪ ˈbæɡz hɪr/","pos":"phrase","zh":"我可以把行李寄放在這裡嗎？","tense":"present",
+   "memory_hook":"行李箱坐在推車上揮著小手帕：「你去玩吧，把我留（leave）在這裡就好。」","connected_speech":"Could I → cu-dai；leave my 中間不要停頓","polite_tip":"Could I… 比 Can I… 更客氣，請人幫忙時很好用。",
+   "chinglish_fix":{"wrong":"Can I put my luggages here first?","right":"Could I leave my bags here?","note":"「先寄放」用 leave 就夠了，不用翻出「先」。","zh":"我可以把行李寄放在這裡嗎？"},"distractor_words":["live","luggages"],
+   "dialogue":[{"role":"A","en":"Sorry, your room won't be ready until three.","zh":"抱歉，您的房間三點才會準備好。"},{"role":"B","en":"No problem. Could I leave my bags here?","zh":"沒關係，我可以把行李寄放在這裡嗎？"}],"reply_distractors":["No problem. I live in Taipei.","My bags were made in Italy."],
+   "confusing_pairs":[{"word":"live","zh":"住","diff":"leave 嘴角拉開、音拉長；live 短短的。"}],"cloze":{"en":"Could I ___ my suitcase here until three?","zh":"我可以把行李箱寄放到三點嗎？","answer":"leave","wrong":"live","why":"leave 是留下、寄放，live 是居住。"},"hotspot":{"x":20,"y":75,"label":"行李推車"},"image_url":""},
+  {"id":"ht_004","term":"What time is checkout?","phonetic":"/wʌt ˌtaɪm ɪz ˈtʃɛkaʊt/","pos":"phrase","zh":"幾點要退房？","tense":"present",
+   "memory_hook":"大廳的時鐘伸出一隻手，把還在賴床的你從房間拎出去（out）。","connected_speech":"What time → wʌ-taim，兩個 t 只唸一次；checkout → che-kout","polite_tip":null,
+   "chinglish_fix":{"wrong":"Checkout is what time?","right":"What time is checkout?","note":"問幾點，What time 整組放最前面。","zh":"幾點要退房？"},"distractor_words":["when","at"],
+   "dialogue":[{"role":"A","en":"Here's your room key. Any questions?","zh":"這是您的房卡，有什麼問題嗎？"},{"role":"B","en":"Yes, what time is checkout?","zh":"有，請問幾點要退房？"}],"reply_distractors":["Yes, I was there at ten.","No, the taxi is here."],
+   "confusing_pairs":[{"word":"check in","zh":"入住、報到","diff":"進房間是 in，離開是 out。"}],"cloze":{"en":"It's our last day. We need to ___ by eleven.","zh":"今天是最後一天，我們要在十一點前退房。","answer":"check out","wrong":"check in","why":"最後一天要離開，所以是 check out。"},"hotspot":{"x":48,"y":15,"label":"大廳時鐘"},"image_url":""},
+  {"id":"ht_005","term":"The air conditioner isn't working.","phonetic":"/ði ˈɛr kənˌdɪʃənər ˈɪzənt ˈwɜrkɪŋ/","pos":"phrase","zh":"冷氣壞了。","tense":"present",
+   "memory_hook":"冷氣機戴著墨鏡躺在沙灘椅上，舉牌寫著「今天不上班（not working）」。","connected_speech":"isn't working → i-zn-wor-king，t 幾乎不見","polite_tip":"後面補一句 Could someone take a look? 請人來看看。",
+   "chinglish_fix":{"wrong":"The air conditioner is bad.","right":"The air conditioner isn't working.","note":"機器壞了說它「沒在工作」，bad 聽起來像品質很差。","zh":"冷氣壞了。"},"distractor_words":["bad","walking"],
+   "dialogue":[{"role":"A","en":"Front desk. How may I help you?","zh":"櫃台您好，需要什麼協助？"},{"role":"B","en":"Hi, the air conditioner isn't working.","zh":"你好，我房間的冷氣壞了。"}],"reply_distractors":["Hi, I'm working from home today.","Hi, I'd like a window seat."],
+   "confusing_pairs":[{"word":"walking","zh":"走路","diff":"working 嘴巴捲舌嘟起來，walking 嘴巴張比較大。"}],"cloze":{"en":"Excuse me, the TV isn't ___.","zh":"不好意思，電視不能看。","answer":"working","wrong":"walking","why":"機器會 work（運作），不會 walk（走路）。"},"hotspot":{"x":79,"y":64,"label":"客服電話"},"image_url":""},
+  {"id":"ht_006","term":"I'll take a taxi to the airport.","phonetic":"/aɪl ˈteɪk ə ˈtæksi tə ði ˈɛrpɔrt/","pos":"phrase","zh":"我會搭計程車去機場。","tense":"future",
+   "memory_hook":"你像拿外套一樣，隨手把一台黃色計程車拎起來（take），扛著走向機場。","connected_speech":"take a → tay-kə；I'll 唸得很輕，像 əl","polite_tip":"想請櫃台幫忙叫車：Could you call me a taxi, please?",
+   "chinglish_fix":{"wrong":"I will go to airport by take taxi.","right":"I'll take a taxi to the airport.","note":"搭車直接用 take，不用再加 by，也不用再說 go。","zh":"我會搭計程車去機場。"},"distractor_words":["by","go"],
+   "dialogue":[{"role":"A","en":"How will you get to the airport tomorrow?","zh":"您明天怎麼去機場？"},{"role":"B","en":"I'll take a taxi to the airport.","zh":"我會搭計程車去機場。"}],"reply_distractors":["I went by bus yesterday.","The airport is very big."],
+   "confusing_pairs":[{"word":"call a taxi","zh":"叫計程車","diff":"call 是打電話叫車，take 是坐上去。"}],"cloze":{"en":"Could you ___ a taxi for me, please?","zh":"可以幫我叫計程車嗎？","answer":"call","wrong":"take","why":"請別人幫你叫車是 call；自己搭是 take。"},"hotspot":{"x":84,"y":26,"label":"門口計程車"},"image_url":""}
+]},
+{"pack_name":"旅行生存包 - 超商結帳與日常採買","scene_id":"convenience_store","scene_title":"超商結帳與購物","level":1,"image_url":"","cards":[
+  {"id":"conv_001","term":"microwave / heat this up","phonetic":"/ˈmaɪkrəweɪv/ /hiːt ðɪs ʌp/","pos":"verb phrase","zh":"微波加熱","tense":"present",
+   "memory_hook":"想像店員把便當放進微波爐，熱氣（heat）往上（up）冒出來。","connected_speech":"heat this up 唸起來像 hea-thi-sup","polite_tip":"Could you heat this up for me?",
+   "chinglish_fix":{"wrong":"Please help me hot this.","right":"Could you heat this up for me?","note":"hot 是形容詞，動詞加熱要用 heat up，且英文習慣說 for me 而非 help me。","zh":"可以幫我把這個加熱嗎？"},"distractor_words":["hot","to","for"],
+   "dialogue":[{"role":"A","en":"Would you like me to heat this up for you?","zh":"需要幫您微波加熱嗎？"},{"role":"B","en":"Yes, please. Thank you!","zh":"好的，麻煩了，謝謝！"}],
+   "confusing_pairs":[{"word":"hot","zh":"熱的（形容詞）","diff":"heat 是動詞「加熱」，hot 只能用來形容東西很燙或天氣熱。"}],"hotspot":{"x":17,"y":24,"label":"微波爐區"},"image_url":"","reply_distractors":["Yes, it's very hot today.","No, I don't have a kitchen."],"cloze":{"en":"Could you ___ this up for me?","zh":"可以幫我把這個加熱嗎？","answer":"heat","wrong":"hot","why":"加熱是動作，用 heat；hot 只形容東西很燙。"}},
+  {"id":"conv_002","term":"Do you need a bag?","phonetic":"/duː juː niːd ə bæɡ/","pos":"sentence","zh":"需要袋子嗎？","tense":"present",
+   "memory_hook":"店員站在收銀台一手拿著塑膠袋（bag）看著你問。","connected_speech":"Do you 弱讀連音像 d'ya","polite_tip":"不需要時可以微笑說：No, I'm good, thanks.",
+   "chinglish_fix":{"wrong":"No, I have myself bag.","right":"No, thanks. I brought my own bag.","note":"自備袋子用 brought my own bag，不用 myself。","zh":"不用了，謝謝，我有自備袋子。"},"distractor_words":["myself","a","with"],
+   "dialogue":[{"role":"A","en":"Do you need a bag today?","zh":"今天需要袋子嗎？"},{"role":"B","en":"No, thanks. I brought my own.","zh":"不用了，謝謝，我有自備。"}],
+   "confusing_pairs":[{"word":"luggage / baggage","zh":"大型行李","diff":"bag 是一般提袋或背包，上飛機的大行李箱才叫 luggage。"}],"hotspot":{"x":47,"y":40,"label":"收銀檯"},"image_url":"","reply_distractors":["No, I need to go to bed.","Yes, my luggage is at the hotel."],"cloze":{"en":"It's just a sandwich. I don't need a ___.","zh":"只是一個三明治，我不需要袋子。","answer":"bag","wrong":"luggage","why":"裝東西的袋子是 bag；luggage 是出國的大件行李。"}},
+  {"id":"conv_003","term":"tap to pay / contactless","phonetic":"/tæp tuː peɪ/ /ˈkɑːntæktləs/","pos":"phrase","zh":"感應支付（刷手機／卡）","tense":"present",
+   "memory_hook":"手機輕輕「啪」（tap）一聲貼在刷卡機上完成付款，無需接觸（contact-less）。","connected_speech":"tap to 連讀輕快","polite_tip":"Can I pay by card / tap to pay?",
+   "chinglish_fix":{"wrong":"Can I use phone touch pay?","right":"Can I tap to pay with my phone?","note":"感應付款地道說法是 tap to pay 或 contactless。","zh":"我可以用手機感應付款嗎？"},"distractor_words":["touch","use","by"],
+   "dialogue":[{"role":"A","en":"How would you like to pay?","zh":"請問您怎麼付款？"},{"role":"B","en":"Can I tap to pay with Apple Pay?","zh":"我可以用 Apple Pay 感應付款嗎？"}],
+   "confusing_pairs":[{"word":"cash","zh":"現金","diff":"付現金說 in cash；刷卡感應說 by card 或 tap to pay。"}],"hotspot":{"x":82,"y":62,"label":"感應刷卡機"},"image_url":"","reply_distractors":["I'd like to pay you a visit.","I bought a new phone yesterday."],"cloze":{"en":"I don't have any ___. Can I tap to pay?","zh":"我沒有現金，可以感應付款嗎？","answer":"cash","wrong":"card","why":"沒有現金（cash）才問能不能感應；card 是卡片。"}},
+  {"id":"conv_004","term":"receipt","phonetic":"/rɪˈsiːt/","pos":"noun","zh":"收據／發票","tense":"present",
+   "memory_hook":"結帳後機台吐出來的白色紙條，注意字母 p 不發音！","connected_speech":"p 是靜音，唸起來像 re-SEAT","polite_tip":"Could I have a receipt, please?",
+   "chinglish_fix":{"wrong":"Do you have recipe?","right":"Could I get the receipt?","note":"recipe 是食譜，receipt 才是結帳收據。","zh":"可以給我收據嗎？"},"distractor_words":["recipe","for","give"],
+   "dialogue":[{"role":"A","en":"Would you like your receipt?","zh":"需要收據嗎？"},{"role":"B","en":"Yes, please.","zh":"好的，謝謝。"}],
+   "confusing_pairs":[{"word":"recipe","zh":"食譜","diff":"發音與拼字都不同：receipt（收據，p不發音）vs recipe（食譜）。"}],"hotspot":{"x":50,"y":76,"label":"發票出口"},"image_url":"","reply_distractors":["Yes, I like this recipe.","No, I'm not in a seat."],"cloze":{"en":"I want to return this shirt. Here's the ___.","zh":"我想退這件襯衫，這是收據。","answer":"receipt","wrong":"recipe","why":"退貨要帶 receipt（收據）；recipe 是食譜。"}},
+  {"id":"conv_005","term":"change","phonetic":"/tʃeɪndʒ/","pos":"noun","zh":"零錢／找零","tense":"present",
+   "memory_hook":"大鈔丟進去，叮叮咚咚「變出」（change）一堆硬幣找給你。","connected_speech":"Here's your change 連讀自然","polite_tip":"不用找錢可以說：Keep the change.",
+   "chinglish_fix":{"wrong":"Please find me money.","right":"Here's your change.","note":"「找錢」不能直翻 find money，要用 change。","zh":"這是找您的零錢。"},"distractor_words":["find","back","small"],
+   "dialogue":[{"role":"A","en":"Here is your change and your receipt.","zh":"這是找您的零錢和收據。"},{"role":"B","en":"Thank you very much.","zh":"非常謝謝你。"}],
+   "confusing_pairs":[{"word":"charge","zh":"收費／充電","diff":"change 是零錢/改變；charge 是要你付的費用（或幫手機充電）。"}],"hotspot":{"x":18,"y":73,"label":"零錢盤"},"image_url":"","reply_distractors":["Please change your clothes.","My phone is charging."],"cloze":{"en":"The total is $8. Here's your ___, two dollars.","zh":"總共 8 元，這是找您的 2 元。","answer":"change","wrong":"charge","why":"找回來的錢是 change；charge 是要你付的費用。"}},
+  {"id":"conv_006","term":"tax-free / duty-free","phonetic":"/tæks friː/ /ˈduːti friː/","pos":"adjective","zh":"免稅","tense":"present",
+   "memory_hook":"櫃檯貼著大大的紅色 Tax-Free 標誌，結帳時要出示護照。","connected_speech":"tax-free 重音在後面","polite_tip":"Is this tax-free if I buy over 5,000 yen?",
+   "chinglish_fix":{"wrong":"Can I free tax?","right":"Is this tax-free? / Can I get a tax refund?","note":"tax-free 是形容詞，退稅則用 tax refund。","zh":"這個有免稅嗎？"},"distractor_words":["free","no","about"],
+   "dialogue":[{"role":"A","en":"Excuse me, do you offer tax-free shopping?","zh":"不好意思，這裡有提供退稅／免稅嗎？"},{"role":"B","en":"Yes, please show me your passport.","zh":"有的，請出示您的護照。"}],
+   "confusing_pairs":[{"word":"tax refund","zh":"退稅","diff":"tax-free 通常直接扣稅或機場免稅店；tax refund 是先付含稅價再去退稅櫃檯領回。"}],"hotspot":{"x":83,"y":20,"label":"免稅標示櫃檯"},"image_url":"","reply_distractors":["Yes, I'm free this afternoon.","No, I took a taxi here."],"cloze":{"en":"I already paid the tax. Where can I get a tax ___?","zh":"我已經付了稅，要去哪裡退稅？","answer":"refund","wrong":"free","why":"先付再拿回來的是 tax refund；tax-free 是一開始就不用付。"}}
+]},
+{"pack_name":"旅行生存包 - 地鐵轉乘與問路","scene_id":"transit","scene_title":"地鐵轉乘與問路","level":1,"image_url":"","cards":[
+  {"id":"tr_001","term":"transfer","phonetic":"/trænsˈfɜːr/","pos":"verb / noun","zh":"轉乘／換線","tense":"future",
+   "memory_hook":"想像你在地鐵站從藍線的車廂走過通道，「傳送」到紅線月台。","connected_speech":"transfer to 連讀輕快","polite_tip":"Where do I transfer to the green line?",
+   "chinglish_fix":{"wrong":"Where can I change another train?","right":"Where do I transfer to the next train?","note":"轉車最道地用 transfer，搭配介係詞 to。","zh":"我要在哪裡轉乘下一班列車？"},"distractor_words":["change","into","at"],
+   "dialogue":[{"role":"A","en":"Excuse me, where should I transfer to the Airport Express?","zh":"請問我要在哪裡轉乘機場快線？"},{"role":"B","en":"Transfer at Central Station, Platform 3.","zh":"在中央車站的第三月台轉乘。"}],
+   "confusing_pairs":[{"word":"translate","zh":"翻譯","diff":"transfer 是轉乘/轉帳；translate 是語言翻譯。"}],"hotspot":{"x":20,"y":22,"label":"路線轉乘圖"},"image_url":"","reply_distractors":["Please translate this menu for me.","The airport was very crowded."],"cloze":{"en":"You need to ___ to the red line at the next station.","zh":"你要在下一站轉乘紅線。","answer":"transfer","wrong":"translate","why":"換線轉車是 transfer；translate 是翻譯。"}},
+  {"id":"tr_002","term":"platform","phonetic":"/ˈplætfɔːrm/","pos":"noun","zh":"月台","tense":"present",
+   "memory_hook":"平坦的（flat/plat）高台（form），列車會停靠在旁邊。","connected_speech":"Platform 2 重音在後面數字","polite_tip":"Which platform does the train leave from?",
+   "chinglish_fix":{"wrong":"Where is the train floor?","right":"Which platform is the train on?","note":"搭車月台用 platform，搭配介係詞 on。","zh":"列車在幾號月台？"},"distractor_words":["floor","in","station"],
+   "dialogue":[{"role":"A","en":"Which platform does the train to Kyoto leave from?","zh":"往京都的列車從幾號月台發車？"},{"role":"B","en":"It leaves from Platform 4.","zh":"從第 4 月台發車。"}],
+   "confusing_pairs":[{"word":"pavement / sidewalk","zh":"人行道","diff":"platform 是車站月台；路邊走人的地方叫 sidewalk。"}],"hotspot":{"x":59,"y":57,"label":"黃線月台"},"image_url":"","reply_distractors":["It leaves a good impression.","I lived in Kyoto for four years."],"cloze":{"en":"Your train leaves from ___ 4.","zh":"你的列車從第 4 月台發車。","answer":"Platform","wrong":"Sidewalk","why":"等車的月台是 platform；sidewalk 是路邊的人行道。"}},
+  {"id":"tr_003","term":"round-trip ticket","phonetic":"/ˌraʊnd ˈtrɪp ˈtɪkɪt/","pos":"noun phrase","zh":"來回票","tense":"present",
+   "memory_hook":"路線畫成一個圓圈（round），出發去玩一趟再繞回原點。","connected_speech":"round-trip 裡面的 d 常常弱音吃掉","polite_tip":"Could I get a round-trip ticket to Osaka?",
+   "chinglish_fix":{"wrong":"I want go and back ticket.","right":"I'd like a round-trip ticket, please.","note":"去回票美式說 round-trip，英式常說 return ticket。","zh":"我想要一張來回票，謝謝。"},"distractor_words":["back","and","two-way"],
+   "dialogue":[{"role":"A","en":"One-way or round-trip?","zh":"單程還是來回？"},{"role":"B","en":"Round-trip, please.","zh":"麻煩來回票。"}],
+   "confusing_pairs":[{"word":"one-way ticket","zh":"單程票","diff":"只去不回用 one-way；來回用 round-trip。"}],"hotspot":{"x":16,"y":69,"label":"售票機"},"image_url":"","reply_distractors":["It was a wonderful trip.","This way, please."],"cloze":{"en":"I'm coming back tonight, so I need a ___ ticket.","zh":"我今晚就回來，所以要買來回票。","answer":"round-trip","wrong":"one-way","why":"去了還要回來是 round-trip；one-way 只去不回。"}},
+  {"id":"tr_004","term":"just around the corner","phonetic":"/dʒʌst əˈraʊnd ðə ˈkɔːrnər/","pos":"idiom","zh":"轉角就到（非常近）","tense":"present",
+   "memory_hook":"想像走到下一個轉角（corner），繞過去（around）就撞見目的地了。","connected_speech":"just around 連音像 jus-ta-round","polite_tip":"Thank you, that's really helpful!",
+   "chinglish_fix":{"wrong":"Turn right and very near.","right":"It's just around the corner.","note":"很近的地方不用硬講 very near，說 just around the corner 超道地。","zh":"轉角就到了。"},"distractor_words":["very","near","is"],
+   "dialogue":[{"role":"A","en":"Is the subway entrance far from here?","zh":"地鐵入口離這裡遠嗎？"},{"role":"B","en":"No, it's just around the corner.","zh":"不遠，轉角就到了。"}],
+   "confusing_pairs":[{"word":"on the corner","zh":"就在轉角處","diff":"around the corner 是「轉過去就到」；on the corner 是建築物剛好位在路口轉角。"}],"hotspot":{"x":84,"y":22,"label":"路口轉角"},"image_url":"","reply_distractors":["No, I'm standing in the corner.","Yes, the subway opens at six."],"cloze":{"en":"It's just ___ the corner. Turn left and you'll see it.","zh":"轉角就到了，左轉就會看到。","answer":"around","wrong":"on","why":"要轉過去才看得到用 around；on the corner 是就在路口轉角上。"}}
+]}
+];
+
+// 🛟 急救句型，欄位與 survival_phrases.json 相同
+const SOS = [{"id":"surv_001","situation":"沒聽清楚","en":"Sorry, could you say that again?","zh":"抱歉，可以再說一次嗎？","connected_speech":"could you 連音像 could-ju","tip":"比單說 What? 或 Huh? 禮貌非常多。"},
+  {"id":"surv_002","situation":"對方講太快","en":"Could you speak a little slower, please?","zh":"可以麻煩說慢一點點嗎？","connected_speech":"a little 連音輕快，slower 重音放慢","tip":"說這句時自己也可以放慢語速，對方會自然跟著放慢。"},
+  {"id":"surv_003","situation":"聽不懂某個單字","en":"What does that mean?","zh":"那個是什麼意思？","connected_speech":"does that 連讀像 duz-that","tip":"也可以把 that 換成對方剛說的那個單字，例如 What does 'refund' mean?"},
+  {"id":"surv_004","situation":"想知道某樣東西的英文","en":"How do you say this in English?","zh":"這個用英文怎麼說？","connected_speech":"How do you 常弱讀像 How-d'ya","tip":"搭配手勢指著物品或手機圖片超好用。"},
+  {"id":"surv_005","situation":"請對方幫忙拼出來或寫下來","en":"Could you spell that / write it down for me?","zh":"可以幫我拼出來／寫下來嗎？","connected_speech":"write it down 連音像 wri-ti-down","tip":"問路或確認地址、飯店名稱時最實用的急救句。"},
+  {"id":"surv_006","situation":"需要一點時間思考或看菜單","en":"Just a second, please.","zh":"請稍等我一下。","connected_speech":"Just a 連音像 jus-ta","tip":"結帳找錢包或打開手機 QR Code 時都可以用。"}];
+
+
+/* === 2 場景插畫 === 座標 800×600，熱點的 x / y 是百分比 */
+const rep = (n,f)=>Array.from({length:n},(_,i)=>f(i)).join("");
+const person = (x,y,shirt,hair)=>`<path d="M${x-34} ${y+92}q0-52 34-52t34 52z" fill="${shirt}"/><circle cx="${x}" cy="${y+14}" r="23" fill="#F3C6A0"/><path d="M${x-25} ${y+14}q-2-32 25-32t25 32q-9-17-25-17t-25 17z" fill="${hair}"/>`;
+const plant = (x,y)=>`<path d="M${x} ${y}q-42-30-34-78q34 18 34 78q-2-66 32-84q12 52-32 84z" fill="#4F8F68"/><path d="M${x-24} ${y}h48l-7 44h-34z" fill="#C9683F"/>`;
+const svg = body=>`<svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${body}</svg>`;
+const ART = {
+  airport_checkin: ()=>svg(`
+    <path fill="#FFE7C2" d="M0 0h800v385H0z"/><path fill="#EBC591" d="M0 385h800v215H0z"/><path d="M0 385h800" stroke="#D6A768" stroke-width="6"/>
+    ${rep(7,i=>`<path d="M${i*150-60} 600l${(4-i)*-20+70}-212" stroke="#DDB27A" stroke-width="3"/>`)}
+    <rect x="28" y="64" width="262" height="206" rx="18" fill="#fff"/><rect x="40" y="76" width="238" height="182" rx="10" fill="#A9D8DE"/>
+    <path d="M40 220q60-26 120-6t118-8v42q0 10-10 10H50q-10 0-10-10z" fill="#8FBF9A"/>
+    <path d="M66 198q12-20 44-20h104l30-34h18l-10 44q-4 18-32 18H88q-20 0-22-8z" fill="#fff"/><path d="M130 192h62l-38 38h-22z" fill="#E4774F"/><g fill="#5A8D9B">${rep(5,i=>`<circle cx="${112+i*20}" cy="187" r="4"/>`)}</g>
+    <path d="M160 76v182" stroke="#fff" stroke-width="8"/>
+    <rect x="318" y="34" width="184" height="156" rx="12" fill="#3A2930"/>${rep(4,i=>`<rect x="334" y="${54+i*32}" width="42" height="14" rx="3" fill="#F5B335"/><rect x="386" y="${54+i*32}" width="66" height="14" rx="3" fill="#F7E6CC"/><rect x="462" y="${54+i*32}" width="24" height="14" rx="3" fill="${i==1?"#E4774F":"#7DC09A"}"/>`)}
+    <rect x="566" y="72" width="212" height="313" rx="12" fill="#D9774C"/><rect x="584" y="134" width="176" height="251" fill="#FFF7E6"/><path d="M672 134v251" stroke="#E5C99D" stroke-width="6"/><rect x="626" y="84" width="92" height="38" rx="8" fill="#F5B335"/><text x="672" y="111" text-anchor="middle" font-size="25" font-weight="800" fill="#3A2930" font-family="sans-serif">GATE</text>
+    <rect x="72" y="372" width="112" height="158" rx="14" fill="#2E7C80"/><rect x="84" y="386" width="88" height="72" rx="8" fill="#D8F0EC"/><path d="M98 474h60v44h-60z" fill="#fff"/><path d="M106 488h42m-42 14h28" stroke="#C43F1D" stroke-width="5"/>
+    ${person(376,262,"#2E7C80","#5A3A31")}
+    <path d="M262 352h228v164H262z" fill="#C9683F"/><path d="M248 338h256v26H248z" fill="#8E4528"/><rect x="430" y="296" width="56" height="42" rx="6" fill="#3A2930"/><path d="M300 420h150" stroke="#F5B335" stroke-width="12" stroke-linecap="round"/>
+    <path d="M560 500h200v34H560z" fill="#8A7A78"/><rect x="544" y="484" width="232" height="22" rx="10" fill="#B9ABA6"/>
+    <rect x="600" y="392" width="100" height="92" rx="12" fill="#F5B335"/><path d="M632 392v-20h36v20" fill="none" stroke="#8E4528" stroke-width="8"/><path d="M624 392v92m52-92v92" stroke="#D9921B" stroke-width="7"/><rect x="708" y="428" width="56" height="56" rx="10" fill="#4F8F68"/>`),
+  cafe_order: ()=>svg(`
+    <path fill="#F9D9B0" d="M0 0h800v372H0z"/><path fill="#C98F5E" d="M0 372h800v228H0z"/>${rep(6,i=>`<path d="M0 ${404+i*38}h800" stroke="#B97E4E" stroke-width="3"/>`)}
+    <rect x="28" y="36" width="226" height="126" rx="10" fill="#3F5A4C"/><text x="141" y="74" text-anchor="middle" font-size="26" font-weight="800" fill="#FFE7C2" font-family="sans-serif">MENU</text><path d="M52 96h96m-96 22h80m-80 22h104M196 96h32m-32 22h32m-32 22h32" stroke="#FFE7C2" stroke-width="6" stroke-linecap="round" opacity=".75"/>
+    <path d="M284 168h230v14H284z" fill="#8E5B38"/><g><rect x="300" y="92" width="34" height="76" rx="8" fill="#C43F1D"/><rect x="308" y="72" width="18" height="22" fill="#F7E6CC"/><rect x="346" y="92" width="34" height="76" rx="8" fill="#F5B335"/><rect x="354" y="72" width="18" height="22" fill="#F7E6CC"/><path d="M420 90h78l-10 78h-58z" fill="#D9F0F1"/><g fill="#fff" stroke="#9CCBD0" stroke-width="3"><rect x="432" y="104" width="22" height="22" rx="4"/><rect x="460" y="112" width="22" height="22" rx="4"/><rect x="442" y="134" width="22" height="22" rx="4"/></g></g>
+    <rect x="596" y="40" width="156" height="144" rx="14" fill="#fff" stroke="#8E5B38" stroke-width="8"/><g fill="none" stroke="#2E7C80" stroke-width="10" stroke-linecap="round"><path d="M628 98q46-40 92 0"/><path d="M646 122q28-24 56 0"/></g><circle cx="674" cy="146" r="9" fill="#2E7C80"/>
+    ${person(150,196,"#C43F1D","#3A2930")}
+    <path d="M0 296h536v26H0z" fill="#8E5B38"/><path d="M14 322h508v112H14z" fill="#F7E6CC"/>${rep(8,i=>`<path d="M${64+i*64} 322v112" stroke="#E5C99D" stroke-width="4"/>`)}
+    <rect x="28" y="244" width="70" height="52" rx="8" fill="#3A2930"/><rect x="236" y="214" width="106" height="82" rx="10" fill="#9AA9AB"/><rect x="250" y="226" width="78" height="22" rx="5" fill="#5D6E72"/><path d="M280 262h18v20h-18z" fill="#fff"/>
+    <g><path d="M388 226h46l-7 70h-32z" fill="#fff"/><path d="M382 214h58v14h-58z" fill="#3A2930"/><path d="M391 246h40l-3 26h-34z" fill="#D9774C"/><path d="M456 238h52v58h-52z" fill="#D8A86E"/><path d="M470 238v-14h24v14" fill="none" stroke="#8E5B38" stroke-width="5"/></g>
+    <path d="M598 262h160M678 0v212" stroke="none"/><path d="M640 262q38-60 76 0z" fill="#F5B335"/><path d="M678 184v44" stroke="#3A2930" stroke-width="4"/>
+    <ellipse cx="236" cy="500" rx="82" ry="22" fill="#FFF1D8"/><path d="M230 516h12v66h-12z" fill="#8E5B38"/><rect x="84" y="400" width="86" height="96" rx="18" fill="#2E7C80"/><rect x="78" y="490" width="98" height="24" rx="10" fill="#24656A"/><path d="M92 512v66m70-66v66" stroke="#5A3A31" stroke-width="9"/>
+    <ellipse cx="594" cy="500" rx="164" ry="42" fill="#FFF1D8"/><path d="M584 540h20v60h-20z" fill="#8E5B38"/><ellipse cx="606" cy="488" rx="78" ry="22" fill="#fff"/><ellipse cx="606" cy="482" rx="50" ry="13" fill="#D9774C"/><path d="M574 478q4-44 32-44t32 44z" fill="#C43F1D"/><circle cx="596" cy="458" r="4" fill="#fff"/><circle cx="616" cy="458" r="4" fill="#fff"/><path d="M700 466h40v32q-20 10-40 0z" fill="#7DB3B5"/>`),
+  hotel_lobby: ()=>svg(`
+    <path fill="#F6D3BC" d="M0 0h800v380H0z"/><path fill="#F3E3CC" d="M0 380h800v220H0z"/>${rep(5,i=>`<path d="M${i*200-100} 600l100-220 100 220z" fill="#EAD2AF"/>`)}
+    <path d="M24 380V120q0-74 96-74t96 74v260z" fill="#8E4528"/><path d="M40 380V126q0-62 80-62t80 62v254z" fill="#FFE9BF"/><ellipse cx="120" cy="300" rx="66" ry="18" fill="#fff"/><path d="M112 316h16v64h-16z" fill="#8E5B38"/><circle cx="108" cy="292" r="15" fill="#fff" stroke="#EAD2AF" stroke-width="3"/><circle cx="108" cy="292" r="7" fill="#F5B335"/><path d="M134 276h22v20h-22z" fill="#C43F1D"/>
+    <circle cx="384" cy="96" r="74" fill="#8E4528"/><circle cx="384" cy="96" r="60" fill="#FFF9EE"/>${rep(12,i=>`<path d="M384 42v10" stroke="#3A2930" stroke-width="5" transform="rotate(${i*30} 384 96)"/>`)}<path d="M384 96V60m0 36l26 16" stroke="#C43F1D" stroke-width="7" stroke-linecap="round"/>
+    <rect x="552" y="56" width="236" height="324" rx="10" fill="#2F6B62"/><rect x="566" y="70" width="208" height="310" fill="#BFE2E2"/><path d="M566 300h208v80H566z" fill="#A39A98"/><path d="M590 300l20-44h96l26 44h20q12 0 12 14v30H572v-30q0-14 18-14z" fill="#F5B335"/><path d="M622 268h36v32h-52zm46 0h30l18 32h-48z" fill="#3A2930"/><rect x="636" y="238" width="46" height="18" rx="4" fill="#fff"/><circle cx="610" cy="346" r="18" fill="#3A2930"/><circle cx="726" cy="346" r="18" fill="#3A2930"/><path d="M670 70v310" stroke="#2F6B62" stroke-width="8"/>
+    ${rep(3,i=>`<rect x="${276+i*76}" y="196" width="60" height="50" rx="5" fill="#C98F5E"/><circle cx="${306+i*76}" cy="222" r="8" fill="#F5B335"/>`)}
+    ${person(384,226,"#6B4470","#3A2930")}
+    <path d="M256 318h270v26H256z" fill="#5A3A31"/><path d="M270 344h242v126H270z" fill="#A9572F"/><path d="M290 364h202v86H290z" fill="none" stroke="#F5B335" stroke-width="5"/><path d="M462 318q0-20 20-20t20 20z" fill="#F5B335"/>
+    <path d="M60 548h200" stroke="#B98524" stroke-width="12" stroke-linecap="round"/><path d="M72 544V420q0-46 88-46t88 46v124" fill="none" stroke="#D9A33A" stroke-width="10"/><circle cx="86" cy="570" r="14" fill="#3A2930"/><circle cx="234" cy="570" r="14" fill="#3A2930"/><rect x="88" y="460" width="66" height="82" rx="10" fill="#2E7C80"/><rect x="162" y="486" width="74" height="56" rx="10" fill="#C43F1D"/><path d="M182 486v-12h34v12M108 460v-14h26v14" fill="none" stroke="#5A3A31" stroke-width="6"/>
+    <path d="M552 466h170v18H552zm18 18h14v96h-14zm120 0h14v96h-14z" fill="#8E5B38"/><path d="M600 466l12-42h60l12 42z" fill="#3A2930"/><path d="M588 424q0-28 54-28t54 28v10h-28v-14h-52v14h-28z" fill="#C43F1D"/><circle cx="642" cy="446" r="11" fill="#F7E6CC"/>${plant(754,532)}`),
+  convenience_store: ()=>svg(`
+    <path fill="#FBE6C4" d="M0 0h800v330H0z"/><path fill="#E8CDA4" d="M0 330h800v270H0z"/><path d="M0 24h800v22H0z" fill="#24714F"/><path d="M0 46h800v12H0z" fill="#F5B335"/>
+    <path d="M30 196h222v16H30zm0 100h222v16H30z" fill="#8E5B38"/><rect x="48" y="92" width="184" height="104" rx="12" fill="#5D6E72"/><rect x="62" y="106" width="116" height="76" rx="8" fill="#F5B335"/><path d="M88 164h64l-8 14h-48z" fill="#fff"/><path d="M104 154q-8-12 0-22t0-18m32 40q-8-12 0-22t0-18" stroke="#fff" stroke-width="5" fill="none"/><circle cx="206" cy="124" r="9" fill="#fff"/><rect x="196" y="146" width="20" height="30" rx="4" fill="#3A2930"/>
+    ${rep(5,i=>`<path d="M${50+i*40} 296v-40l14-12 14 12v40z" fill="${["#C43F1D","#2E7C80","#F5B335","#4F8F68","#C43F1D"][i]}"/>`)}
+    <rect x="574" y="74" width="190" height="122" rx="12" fill="#C43F1D"/><text x="669" y="112" text-anchor="middle" font-size="28" font-weight="800" fill="#fff" font-family="sans-serif">TAX FREE</text><rect x="636" y="126" width="66" height="58" rx="6" fill="#fff"/><circle cx="669" cy="155" r="16" fill="none" stroke="#C43F1D" stroke-width="5"/>
+    ${person(376,142,"#24714F","#3A2930")}
+    <path d="M0 330h800v24H0z" fill="#8E5B38"/><path d="M0 354h800v246H0z" fill="#D9774C"/><path d="M0 354h800v196H0z" fill="#FFF1D8"/><path d="M0 550h800v50H0z" fill="#C9683F"/>
+    <rect x="410" y="244" width="104" height="70" rx="8" fill="#3A2930"/><path d="M440 314h44v18h-44z" fill="#3A2930"/><path d="M262 270h64v62h-64z" fill="#fff" stroke="#DCC59F" stroke-width="3"/><path d="M278 270v-14q16-18 32 0v14" fill="none" stroke="#DCC59F" stroke-width="5"/>
+    <rect x="54" y="404" width="184" height="116" rx="18" fill="#2E7C80"/><rect x="68" y="418" width="156" height="88" rx="12" fill="#A9D8DE"/><g fill="#F5B335" stroke="#B98524" stroke-width="4"><circle cx="100" cy="482" r="15"/><circle cx="190" cy="486" r="15"/><circle cx="196" cy="446" r="13"/><circle cx="92" cy="444" r="12"/></g>
+    <path d="M324 404h150v44H324z" fill="#3A2930"/><path d="M344 432h110v128l-14-10-14 10-14-10-13 10-14-10-14 10-13-10-14 10z" fill="#fff"/><path d="M362 524h72m-72 14h46" stroke="#B79C94" stroke-width="6"/>
+    <path d="M602 334h104l18 186H584z" fill="#5D6E72"/><rect x="618" y="348" width="74" height="42" rx="6" fill="#D8F0EC"/><g fill="#fff">${rep(6,i=>`<rect x="${616+i%3*28}" y="${444+Math.floor(i/3)*28}" width="20" height="18" rx="4"/>`)}</g><path d="M730 378q26 30 0 62m18-80q42 48 0 98" stroke="#C43F1D" stroke-width="8" fill="none" stroke-linecap="round"/>`),
+  transit: ()=>svg(`
+    <path fill="#DDEBE3" d="M0 0h800v330H0z"/><path fill="#EFDDBD" d="M0 330h800v270H0z"/>${rep(9,i=>`<path d="M${i*100} 0v330" stroke="#C9DDD2" stroke-width="3"/>`)}${rep(4,i=>`<path d="M0 ${i*84}h800" stroke="#C9DDD2" stroke-width="3"/>`)}
+    <rect x="30" y="40" width="264" height="196" rx="14" fill="#fff" stroke="#3A2930" stroke-width="8"/><path d="M54 88h70l60 98h86" fill="none" stroke="#2E7C80" stroke-width="12"/><path d="M54 190h80l60-104h76" fill="none" stroke="#C43F1D" stroke-width="12"/><g fill="#fff" stroke="#3A2930" stroke-width="5"><circle cx="70" cy="88" r="10"/><circle cx="246" cy="186" r="10"/><circle cx="72" cy="190" r="10"/><circle cx="244" cy="86" r="10"/><circle cx="156" cy="140" r="15"/></g>
+    <rect x="338" y="96" width="262" height="196" rx="26" fill="#fff"/><path d="M338 236h262v30q0 26-26 26H364q-26 0-26-26z" fill="#C43F1D"/><rect x="358" y="120" width="92" height="76" rx="10" fill="#7DB3B5"/><rect x="488" y="120" width="92" height="76" rx="10" fill="#7DB3B5"/><path d="M469 96v196" stroke="#D9C3B0" stroke-width="6"/><circle cx="374" cy="262" r="10" fill="#F5B335"/><circle cx="564" cy="262" r="10" fill="#F5B335"/><rect x="376" y="40" width="186" height="38" rx="8" fill="#3A2930"/><text x="469" y="68" text-anchor="middle" font-size="24" font-weight="800" fill="#F5B335" font-family="sans-serif">PLATFORM 4</text>
+    <path d="M320 292h306v26H320z" fill="#5D6E72"/><path d="M290 318h360l36 160H254z" fill="#D9C39C"/><path d="M286 338h368l5 22H281z" fill="#F5B335"/>${person(572,396,"#2E7C80","#5A3A31")}
+    <path d="M640 330V60h160v270z" fill="#8FBF9A"/><path d="M640 60h160v96H640z" fill="#BFE2E2"/><path d="M654 330V120h66v210z" fill="#C9683F"/><path d="M720 330V120l44 26v184z" fill="#9E4B28"/><g fill="#FFE7C2"><path d="M668 140h16v26h-16zm24 0h16v26h-16zm-24 44h16v26h-16zm24 0h16v26h-16z"/></g><path d="M660 312h72q28 0 28-28v-22m-16 14l16-18 16 18" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="54" y="322" width="150" height="228" rx="16" fill="#24714F"/><rect x="70" y="340" width="118" height="78" rx="8" fill="#D8F0EC"/><path d="M84 484h90v14H84z" fill="#3A2930"/><path d="M96 492h66v44H96z" fill="#F5B335"/><path d="M110 514h36m-8-8l10 8-10 8m-20-16l-10 8 10 8" stroke="#3A2930" stroke-width="4" fill="none"/>`),
+  generic: ()=>svg(`<path fill="#FFE4BE" d="M0 0h800v390H0z"/><path fill="#E4BE8C" d="M0 390h800v210H0z"/>
+    <rect x="60" y="60" width="200" height="190" rx="100" fill="#fff"/><rect x="74" y="74" width="172" height="176" rx="86" fill="#A9D8DE"/><circle cx="192" cy="128" r="24" fill="#F5B335"/>
+    <path d="M330 110h190v14H330zm0 110h190v14H330z" fill="#8E5B38"/>${rep(8,i=>`<rect x="${342+i*21}" y="${54+i%3*8}" width="16" height="${56-i%3*8}" rx="3" fill="${["#C43F1D","#F5B335","#2E7C80","#4F8F68"][i%4]}"/>`)}${plant(430,176)}
+    <rect x="590" y="90" width="160" height="300" rx="12" fill="#D9774C"/><circle cx="726" cy="246" r="10" fill="#F5B335"/>
+    <ellipse cx="400" cy="500" rx="240" ry="62" fill="#C9683F"/><ellipse cx="400" cy="492" rx="196" ry="46" fill="#FFF1D8"/>${plant(80,500)}`)
+};
+
+/* === 3 小工具 === */
+const $ = s=>document.querySelector(s);
+const esc = s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const shuffle = a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const pick = a=>a[Math.floor(Math.random()*a.length)];
+const dayKey = (offset=0)=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+offset);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;};
+const daysUntil = key=>Math.round((new Date(key+"T12:00")-new Date(dayKey()+"T12:00"))/864e5);
+const norm = s=>String(s).toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9' ]+/g," ").replace(/\s+/g," ").trim();
+const words = s=>String(s).replace(/[’‘]/g,"'").replace(/[.?!,;:"“”]+(?=\s|$)/g,"").trim().split(/\s+/).filter(Boolean);
+const alts = s=>String(s).split(/\s+\/\s+|／/).map(x=>x.trim()).filter(Boolean); // "tap to pay / contactless" → 兩種說法
+const spoken = (s,zh)=>alts(s).join(zh?"、":", or "); // 斜線不要唸出來
+const safeImg = u=>/^(https?:\/\/|data:image\/|\.{0,2}\/|[\w-]+[\w\-./]*$)/i.test(u||"")?u:"";
+let toastTimer; function toast(msg){$(".toast")?.remove();const t=document.createElement("div");t.className="toast";t.textContent=msg;($("#dlg").open?$("#dlg"):$("#live")).append(t);clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.remove(),3200);}
+
+/* === 4 儲存與教材合併 === */
+const KEY="memory_palace_english_v1";
+const blank = ()=>({version:1,srs:{},daily:{},opened:{},imported:[],removed:{},settings:{goal:5,sfx:true,voice:"",at:0}});
+const isObj = o=>!!o&&typeof o==="object"&&!Array.isArray(o);
+const okId = id=>!["__proto__","constructor","prototype"].includes(id);
+const isDay = s=>/^\d{4}-\d\d-\d\d$/.test(s);
+const num = (v,d,lo,hi)=>Number.isFinite(+v)&&v!==null&&v!==""?Math.min(hi,Math.max(lo,+v)):d;
+/** 不管資料來自 localStorage 或備份檔，都整理成安全、完整的格式 */
+function cleanState(raw){
+  const s=blank(); if(!isObj(raw))return s;
+  for(const [id,r] of Object.entries(isObj(raw.srs)?raw.srs:{})) if(okId(id)&&isObj(r))
+    s.srs[id]={reps:num(r.reps,0,0,1e4),ease:num(r.ease,2.5,1.3,3),interval:num(r.interval,0,0,365),due:isDay(r.due)?r.due:dayKey(),wrongStreak:num(r.wrongStreak,0,0,1e4),lapses:num(r.lapses,0,0,1e5),seen:num(r.seen,0,0,1e6),correct:num(r.correct,0,0,1e6),leech:r.leech===true,leechOk:num(r.leechOk,0,0,9),lastMs:num(r.lastMs,0,0,1e9),last:isDay(r.last)?r.last:"",at:num(r.at,0,0,1e14)};
+  for(const [d,v] of Object.entries(isObj(raw.daily)?raw.daily:{})) if(isDay(d)&&isObj(v)) {
+    const by={}; for(const [k,n] of Object.entries(isObj(v.by)?v.by:{old:v.n})) if(okId(k)) by[k]=num(n,0,0,1e5);
+    s.daily[d]={n:num(v.n,0,0,1e5),met:v.met===true,by}; // by：各裝置題數
+  }
+  for(const [id,t] of Object.entries(isObj(raw.removed)?raw.removed:{})) if(okId(id)) s.removed[id]=num(t,0,0,1e14);
+  for(const id of Object.keys(isObj(raw.opened)?raw.opened:{})) if(okId(id)) s.opened[id]=1;
+  for(const p of Array.isArray(raw.imported)?raw.imported:[]){const {scene}=cleanScene(p);if(scene)s.imported.push({...scene,at:num(p.at,0,0,1e14)});}
+  if(isObj(raw.settings)){s.settings.goal=[5,10,15].includes(raw.settings.goal)?raw.settings.goal:5;s.settings.sfx=raw.settings.sfx!==false;s.settings.voice=String(raw.settings.voice||"");s.settings.at=num(raw.settings.at,0,0,1e14);}
+  return s;
+}
+let storageOk=true;
+function load(){try{return cleanState(JSON.parse(localStorage.getItem(KEY)));}catch{return blank();}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));storageOk=true;}catch{if(storageOk)toast("瀏覽器無法儲存進度，請到「教材」匯出備份。");storageOk=false;}Sync.schedule();}
+/** 這台裝置的代號，用來加總各裝置的每日題數 */
+const DEVICE=(()=>{const mk=()=>"d"+Math.random().toString(36).slice(2,10);try{let d=localStorage.getItem(KEY+"_device");if(!d){d=mk();localStorage.setItem(KEY+"_device",d);}return d;}catch{return mk();}})();
+
+/** 檢查並補齊一個教材包；缺 term 或 zh 的卡片會略過 */
+function cleanScene(p){
+  if(!isObj(p)||!Array.isArray(p.cards))return {scene:null,skipped:0};
+  const str=v=>typeof v==="string"||typeof v==="number"?String(v).trim():"";
+  const title=str(p.scene_title)||str(p.pack_name)||"新場景";
+  let sid=str(p.scene_id)||"scene_"+title.replace(/\s+/g,"_"); if(!okId(sid))sid="scene_"+sid;
+  const cards=[],used=new Set(); let skipped=0;
+  for(const c of p.cards){
+    const term=str(c?.term),zh=str(c?.zh); if(!term||!zh){skipped++;continue;}
+    let id=str(c.id)||sid+"_"+(norm(term).replace(/[^a-z0-9]+/g,"_")||cards.length); if(!okId(id))id="card_"+id;
+    while(used.has(id))id+="_2"; used.add(id);
+    const fx=isObj(c.chinglish_fix)&&str(c.chinglish_fix.right)?{wrong:str(c.chinglish_fix.wrong),right:str(c.chinglish_fix.right),note:str(c.chinglish_fix.note),zh:str(c.chinglish_fix.zh)}:null;
+    const cz=isObj(c.cloze)&&str(c.cloze.en).includes("___")&&str(c.cloze.answer)&&str(c.cloze.wrong)?{en:str(c.cloze.en),zh:str(c.cloze.zh),answer:str(c.cloze.answer),wrong:str(c.cloze.wrong),why:str(c.cloze.why)}:null;
+    const h=isObj(c.hotspot)?c.hotspot:{};
+    cards.push({id,term,zh,phonetic:str(c.phonetic),pos:str(c.pos),tense:["past","present","future"].includes(c.tense)?c.tense:"present",memory_hook:str(c.memory_hook),connected_speech:str(c.connected_speech)||null,polite_tip:str(c.polite_tip)||null,chinglish_fix:fx,
+      distractor_words:(Array.isArray(c.distractor_words)?c.distractor_words:[]).map(str).filter(Boolean).slice(0,4),
+      dialogue:(Array.isArray(c.dialogue)?c.dialogue:[]).filter(d=>str(d?.en)).map(d=>({role:str(d.role)||"A",en:str(d.en),zh:str(d.zh)})),
+      reply_distractors:(Array.isArray(c.reply_distractors)?c.reply_distractors:[]).map(str).filter(Boolean),
+      confusing_pairs:(Array.isArray(c.confusing_pairs)?c.confusing_pairs:[]).filter(w=>str(w?.word)).map(w=>({word:str(w.word),zh:str(w.zh),diff:str(w.diff)})),
+      cloze:cz,hotspot:{x:num(h.x,50,0,100),y:num(h.y,50,0,100),label:str(h.label)||zh},image_url:str(c.image_url)});
+  }
+  return {scene:cards.length?{pack_name:str(p.pack_name),scene_id:sid,scene_title:title,level:num(p.level,1,1,99),image_url:str(p.image_url),cards}:null,skipped};
+}
+
+/** 重新匯入內建教材的原始檔時，保留內建版補上的題目欄位；場景插畫沒換，熱點就沿用對準插畫的位置 */
+function enrich(c,base,newArt){
+  const sameTerm=norm(c.term)===norm(base.term),fx=c.chinglish_fix,sameFix=fx&&base.chinglish_fix?.right===fx.right;
+  return {...c,cloze:c.cloze||(sameTerm?base.cloze:null),reply_distractors:c.reply_distractors.length||c.dialogue[1]?.en!==base.dialogue[1]?.en?c.reply_distractors:base.reply_distractors,
+    chinglish_fix:sameFix&&!fx.zh?{...fx,zh:base.chinglish_fix.zh}:fx,hotspot:!newArt&&c.hotspot.label===base.hotspot.label?base.hotspot:c.hotspot};
+}
+
+let state,SCENES=[],CARDS=new Map();
+/** 內建教材＋匯入教材 → SCENES；熱點太靠近時自動挪開 */
+function rebuild(){
+  SCENES=SCENES_DATA.map(s=>({...cleanScene(s).scene,builtin:true}));
+  for(const p of state.imported){
+    const s=SCENES.find(x=>x.scene_id===p.scene_id);
+    if(!s){SCENES.push({...p,cards:[...p.cards]});continue;}
+    if(p.image_url)s.image_url=p.image_url;
+    for(const c of p.cards){const i=s.cards.findIndex(x=>x.id===c.id);i<0?s.cards.push(c):s.cards[i]=enrich(c,s.cards[i],!!p.image_url);}
+  }
+  CARDS=new Map();
+  const grid=[]; for(const y of [18,50,80])for(const x of [16,39,62,85])grid.push({x,y});
+  for(const s of SCENES){
+    const placed=[]; const clash=(p,q)=>Math.abs(p.x-q.x)<21&&Math.abs(p.y-q.y)<25;
+    s.cards=s.cards.map((c,i)=>{
+      let spot={x:num(c.hotspot.x,50,12,88),y:num(c.hotspot.y,50,10,82)};
+      if(placed.some(q=>clash(spot,q))) spot=grid.find(g=>!placed.some(q=>clash(g,q)))||grid.find(g=>!placed.some(q=>q.x===g.x&&q.y===g.y))||spot;
+      placed.push(spot); const card={...c,scene_id:s.scene_id,n:i+1,hotspot:{...c.hotspot,...spot}};
+      CARDS.set(c.id,card); return card;
+    });
+  }
+}
+const sceneOf = id=>SCENES.find(s=>s.scene_id===id);
+
+/* === 5 SRS 複習引擎（SM-2 加上反應時間） === */
+const FAST=2500, SLOW=5000, LEECH_AT=3, MASTERED_DAYS=7, ROUND=8;
+const rec = id=>Object.hasOwn(state.srs,id)?state.srs[id]:null;
+const isLeech = c=>!!rec(c.id)?.leech;
+const isDue = c=>{const r=rec(c.id);return !!r&&!r.leech&&r.due<=dayKey();};
+const isNew = c=>!rec(c.id);
+const isMastered = c=>{const r=rec(c.id);return !!r&&!r.leech&&r.interval>=MASTERED_DAYS;};
+/** 熟練度 0～100，給集氣條用 */
+function mastery(c){const r=rec(c.id);if(!r)return 0;if(r.leech)return 5;if(!r.reps)return 10;return r.interval>=30?100:r.interval>=15?85:r.interval>=7?70:r.interval>=2?45:30;}
+/**
+ * 記錄一次作答並排下次複習。
+ * 還沒到期就提早練習且答對：只記次數，不改日期，避免一天內重複玩把間隔灌到 30 天。
+ */
+function grade(card,ok,ms){
+  const today=dayKey();
+  const r=rec(card.id)||(state.srs[card.id]={reps:0,ease:2.5,interval:0,due:today,wrongStreak:0,lapses:0,seen:0,correct:0,leech:false,leechOk:0,lastMs:0,last:"",at:0});
+  const due=r.due<=today, wasLeech=r.leech; let event="";
+  r.seen++; r.lastMs=Math.round(ms); r.last=today; r.at=Date.now();
+  if(!ok){
+    r.wrongStreak++; r.lapses++; r.reps=0; r.leechOk=0; r.interval=1; r.due=dayKey(1); r.ease=Math.max(1.3,r.ease-.2);
+    if(r.wrongStreak>=LEECH_AT&&!r.leech){r.leech=true;event="leech";}
+  }else{
+    r.correct++; r.wrongStreak=0;
+    if(wasLeech){ if(++r.leechOk>=2){r.leech=false;r.leechOk=0;r.reps=1;r.interval=1;r.due=dayKey(1);event="released";} }
+    else if(due){
+      if(ms<FAST){r.ease=Math.min(3,r.ease+.1);r.interval=r.interval<7?7:r.interval<15?15:r.interval<30?30:Math.min(180,Math.round(r.interval*r.ease));}
+      else if(ms>SLOW){r.ease=Math.max(1.3,r.ease-.15);r.interval=r.interval<2?2:3;}
+      else r.interval=r.reps===0?1:r.reps===1?3:Math.min(180,Math.max(r.interval+1,Math.round(r.interval*r.ease)));
+      r.reps++; r.due=dayKey(r.interval);
+    }
+  }
+  const d=state.daily[today]||(state.daily[today]={n:0,met:false,by:{}}); d.n++; d.by[DEVICE]=(d.by[DEVICE]||0)+1;
+  if(!d.met&&d.n>=state.settings.goal){d.met=true;event=event||"goal";}
+  save(); return event;
+}
+function streak(){let n=0,i=state.daily[dayKey()]?.met?0:-1;while(state.daily[dayKey(i)]?.met){n++;i--;}return n;}
+const todayCount = ()=>state.daily[dayKey()]?.n||0;
+
+/** 組一輪題目：到期舊字 → 新字（最多 5 個）→ 突襲抽考 → 提早練習補滿 */
+function buildRound(scope,mode){
+  const pool=[...CARDS.values()].filter(c=>(scope==="all"||c.scene_id===scope)&&!isLeech(c)&&(mode==="mix"||makeQuestion(c,mode)));
+  const later=shuffle(pool.filter(c=>rec(c.id)&&!isDue(c)));
+  const popPool=later.filter(isMastered);
+  let main=shuffle(pool.filter(isDue)).slice(0,ROUND);
+  main=main.concat(pool.filter(isNew).slice(0,Math.min(5,ROUND-main.length)));
+  main=main.concat(later.filter(c=>!isMastered(c)).slice(0,ROUND-main.length));
+  let list=main.map(c=>({id:c.id}));
+  // 綜合挑戰題數不足時，同一張卡換題型再出現一次；單一題型不重複
+  if(mode==="mix"&&main.length) for(let i=0;list.length<ROUND&&i<main.length;i++) list.push({id:main[i].id});
+  // 到期和學習中的字太少時，拿已熟練的字當一般練習，至少湊到 5 題
+  if(list.length<5) list=list.concat(popPool.splice(1).slice(0,5-list.length).map(c=>({id:c.id})));
+  if(!list.length) list=popPool.splice(0).map(c=>({id:c.id}));
+  else if(popPool.length){ // 突襲抽考占 12.5%（8 題中 1 題），不放第一題
+    const exact=list.length*.125, n=Math.floor(exact)+(Math.random()<exact%1?1:0);
+    if(n){if(list.length>=ROUND)list.pop();list=shuffle(list);list.splice(1+Math.floor(Math.random()*list.length),0,{id:popPool[0].id,pop:true});return assignModes(list,mode);}
+  }
+  return assignModes(shuffle(list),mode);
+}
+/** 混搭題型：輪流分配，盡量避開同一張卡出現相同題型 */
+function assignModes(list,mode){
+  if(mode!=="mix")return list.map(q=>({...q,mode}));
+  const used={}; let bag=[];
+  return list.map(q=>{
+    const can=Object.keys(MODES).filter(m=>makeQuestion(CARDS.get(q.id),m)); const seen=used[q.id]||(used[q.id]=[]);
+    if(!can.length)return null;
+    if(!bag.length)bag=shuffle(Object.keys(MODES));
+    let m=bag.find(x=>can.includes(x)&&!seen.includes(x))||can.find(x=>!seen.includes(x))||can[0];
+    bag=bag.filter(x=>x!==m); seen.push(m); return {...q,mode:m};
+  }).filter(Boolean);
+}
+
+/* === 6 語音與音效 === */
+const Speech={
+  on:"speechSynthesis" in window&&"SpeechSynthesisUtterance" in window, voices:[], done:null,
+  refresh(){if(!this.on)return;this.voices=speechSynthesis.getVoices();if(view.name==="data"&&!$("#dlg").open)fillVoices();},
+  get english(){return this.voices.filter(v=>/^en[-_]/i.test(v.lang));},
+  voice(lang){
+    if(lang==="zh-TW")return this.voices.find(v=>/^zh[-_](TW|Hant)/i.test(v.lang))||this.voices.find(v=>/^zh|^cmn/i.test(v.lang));
+    const en=this.english, us=en.filter(v=>/US/i.test(v.lang));
+    return en.find(v=>v.voiceURI===state.settings.voice)||us.find(v=>/natural|google|samantha|ava|aria|jenny/i.test(v.name))||us[0]||en[0];
+  },
+  stop(){if(this.on)speechSynthesis.cancel();this.done?.(false);},
+  /** 唸一句話；結束後回傳 {ok, ms}。瀏覽器沒回報結束時由保險計時器收尾 */
+  speak(text,{lang="en-US",rate=1}={}){
+    this.stop();
+    if(!this.on)return Promise.resolve({ok:false,ms:0});
+    return new Promise(res=>{
+      const u=this.current=new SpeechSynthesisUtterance(spoken(text,lang==="zh-TW")); let t0=performance.now(),over=false;
+      const v=this.voice(lang); if(v)u.voice=v; u.lang=v?.lang||lang; u.rate=rate;
+      const guard=setTimeout(()=>{speechSynthesis.cancel();end(false);},4000+text.length*(lang==="zh-TW"?380:130)/rate);
+      const end=ok=>{if(over)return;over=true;clearTimeout(guard);if(this.done===end)this.done=null;res({ok,ms:performance.now()-t0});};
+      this.done=end; u.onstart=()=>t0=performance.now(); u.onend=()=>end(true); u.onerror=()=>end(false);
+      speechSynthesis.speak(u); if(speechSynthesis.paused)speechSynthesis.resume();
+    });
+  }
+};
+let actx;
+function sound(kind){
+  if(!state.settings.sfx)return;
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==="suspended")actx.resume();
+    const notes={ok:[660,880],soft:[330,294],win:[523,659,784,1047]}[kind];
+    notes.forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime+i*.1;o.type=kind==="soft"?"sine":"triangle";o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.13,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+.24);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.26);});
+  }catch{}
+}
+function sparkle(el){
+  const r=(el||$("#app")).getBoundingClientRect(),cs=["#F5B335","#C43F1D","#24714F","#7DB3B5"];
+  for(let i=0;i<14;i++){const s=document.createElement("i");s.className="spark";const a=i/14*6.28,d=60+Math.random()*60;s.style.cssText=`left:${r.left+r.width/2}px;top:${r.top+r.height/2}px;background:${cs[i%4]};--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d}px`;document.body.append(s);setTimeout(()=>s.remove(),850);}
+}
+
+/* === 7 畫面 === */
+let view={name:"home"};
+const sceneArt = s=>{const u=safeImg(s.image_url);return u?`<img src="${esc(u)}" alt="">`:(Object.hasOwn(ART,s.scene_id)?ART[s.scene_id]:ART.generic)();};
+const avg = cs=>cs.length?Math.round(cs.reduce((n,c)=>n+mastery(c),0)/cs.length):0;
+const allCards = ()=>[...CARDS.values()];
+const meter = v=>`<span class="meter" style="display:block" role="img" aria-label="熟練度 ${v}%"><i style="width:${v}%"></i></span>`;
+const scopeOptions = sel=>`<option value="all">全部場景</option>`+SCENES.map(s=>`<option value="${esc(s.scene_id)}" ${s.scene_id===sel?"selected":""}>${esc(s.scene_title)}</option>`).join("");
+
+function go(name,extra={}){
+  if(view.name==="radio"&&name!=="radio")Radio.stop();
+  Speech.stop(); Mic.abort(); G=null; view={name,...extra}; render(); scrollTo(0,0);
+}
+function render(){
+  const pages={home:pageHome,scene:pageScene,play:pagePlay,radio:pageRadio,leech:pageLeech,data:pageData,game:pageGame};
+  $("#app").innerHTML=pages[view.name]();
+  renderChrome(); if(view.name==="data")fillVoices();
+}
+function renderChrome(){
+  const n=streak(),L=allCards().filter(isLeech).length;
+  $("#streak").innerHTML=n?`🔥 ${n} 天<small> 連續達標</small>`:"";
+  const tab={scene:"home",game:"play"}[view.name]||view.name;
+  $("#nav").innerHTML=[["home","🏛️","宮殿"],["play","🎯","挑戰"],["radio","🎧","純聽"],["leech","🧲","頑固字"],["data","📦","教材"]].map(([v,i,t])=>`<button data-act="go" data-v="${v}" ${tab===v?'aria-current="page"':""}><i aria-hidden="true">${i}</i>${t}${v==="leech"&&L?`<span class="badge">${L}</span>`:""}</button>`).join("");
+}
+function pageHome(){
+  const n=todayCount(),g=state.settings.goal,due=allCards().filter(isDue).length,met=state.daily[dayKey()]?.met;
+  return `<div class="stack">
+  <section class="today">
+    <h1>${met?"今天的目標完成了！":n?`再 ${Math.max(0,g-n)} 題就達標`:`今天玩 ${g} 題就好`}</h1>
+    <div class="dots" role="img" aria-label="今日 ${n} / ${g} 題">${rep(g,i=>`<i class="${i<n?"on":""}"></i>`)}</div>
+    <p class="soft">${due?`有 ${due} 個字今天該複習。`:"今天沒有到期的複習，可以認識新字。"}${met?"想多玩也可以。":""}</p>${Sync.on&&(Sync.error||Sync.cfg.need)?`<p class="small">☁️ ${esc(Sync.status())}</p>${Sync.cfg.need?`<div><button class="btn mini" data-act="drivelogin">重新連線</button></div>`:""}`:""}
+    <button class="btn main big" data-act="start" data-mode="mix" data-scope="all">開始綜合挑戰</button>
+  </section>
+  <div class="row between"><h2>走進你的宮殿</h2><span class="soft small">整體熟練度 ${avg(allCards())}%</span></div>
+  <div class="floors">${SCENES.map((s,i)=>`<button class="floor" data-act="scene" data-id="${esc(s.scene_id)}"><span class="no">${i+1}F</span><span class="pic">${sceneArt(s)}</span><span class="txt"><strong>${esc(s.scene_title)}</strong><span class="soft small">${s.cards.length} 張卡，看過 ${s.cards.filter(c=>state.opened[c.id]||rec(c.id)).length} 張</span>${meter(avg(s.cards))}</span></button>`).join("")}</div>
+  </div>`;
+}
+const pinHtml = (c,act,n,cls="")=>`<button class="pin ${cls}" style="left:${c.hotspot.x}%;top:${c.hotspot.y}%" data-act="${act}" data-id="${esc(c.id)}"><b>${n}</b><span>${esc(c.hotspot.label)}</span></button>`;
+function pageScene(){
+  const s=sceneOf(view.id); if(!s){view={name:"home"};return pageHome();}
+  return `<div class="stack"><div class="row between"><h1>${esc(s.scene_title)}</h1><button class="btn mini" data-act="go" data-v="home">回宮殿</button></div>
+  <p class="soft">點場景裡的號碼，把句子和位置記在一起。</p>
+  <div class="map">${sceneArt(s)}${s.cards.map(c=>pinHtml(c,"card",c.n,isLeech(c)?"leech":mastery(c)>=70?"m2":mastery(c)>0?"m1":"")).join("")}</div>
+  <button class="btn main big" data-act="start" data-mode="mix" data-scope="${esc(s.scene_id)}">挑戰這個場景</button>
+  <div class="words">${s.cards.map(wordRow).join("")}</div></div>`;
+}
+const wordRow = c=>`<button class="word" data-act="card" data-id="${esc(c.id)}"><span class="n">${c.n}</span><span><strong class="en">${esc(c.term)}</strong><span class="soft">${esc(c.zh)}</span>${meter(mastery(c))}</span></button>`;
+const MODES={
+  listen:{name:"聽音辨位尋寶",icon:"👂",desc:"只聽英文，在場景裡找出位置"},
+  pair:{name:"易混淆二選一",icon:"⚖️",desc:"長得像的兩個字，選出對的"},
+  talk:{name:"對話情境接龍",icon:"💬",desc:"對方說一句，你來接，可以用麥克風"},
+  order:{name:"語序重組方塊",icon:"🧩",desc:"拼出道地語序，戒掉台式英文"}
+};
+function pagePlay(){
+  return `<div class="stack"><h1>選一種玩法</h1>
+  <label class="field">題目範圍<select id="scope">${scopeOptions(view.scope)}</select></label>
+  <button class="btn main big" data-act="start" data-mode="mix">綜合挑戰：四種題型混搭</button>
+  <div class="modes">${Object.entries(MODES).map(([k,m])=>`<button class="mode" data-act="start" data-mode="${k}"><b>${m.icon} ${m.name}</b><span class="soft">${m.desc}</span></button>`).join("")}</div>
+  <p class="soft small">一輪大約 8 題，隨時可以離開，答過的都會記下來。</p></div>`;
+}
+function pageLeech(){
+  const list=allCards().filter(isLeech);
+  return `<div class="stack"><h1>頑固字收容所</h1>
+  ${list.length?`<p>這些字連續答錯 3 次，先不在一般題目裡出現。看看畫面和對比例句，再答對 2 次就能離開。</p>
+  <button class="btn main big" data-act="leechstart">開始特訓</button>
+  ${list.map(c=>`<article class="box stack">${leechGuide(c)}<div><button class="btn mini" data-act="card" data-id="${esc(c.id)}">看完整卡片</button></div></article>`).join("")}`
+  :`<div class="box"><h2>目前沒有頑固字</h2><p class="soft">同一個字連續答錯 3 次才會來這裡休息，用記憶畫面重新認識它。</p></div>`}</div>`;
+}
+const leechGuide = c=>`<div class="row between"><div><p class="term">${esc(c.term)}</p><p>${esc(c.zh)}</p></div>${playBtn(c.term)}</div>${c.memory_hook?`<p class="hook">${esc(c.memory_hook)}</p>`:""}${fixHtml(c)}`;
+
+/* === 8 詞彙卡片 === */
+const playBtn = (t,rate=1)=>`<button class="play" data-act="say" data-t="${esc(t)}" data-r="${rate}" aria-label="播放 ${esc(t)}">🔊</button>`;
+const fixHtml = c=>c.chinglish_fix?`<div class="fix">${c.chinglish_fix.wrong?`<p class="no en">${esc(c.chinglish_fix.wrong)}</p>`:""}<p class="ok en">${esc(c.chinglish_fix.right)}</p>${c.chinglish_fix.note?`<p>${esc(c.chinglish_fix.note)}</p>`:""}</div>`:"";
+function tenseSvg(t){
+  const i={past:0,present:1,future:2}[t],n=["過去","現在","未來"];
+  return `<svg viewBox="0 0 220 46" width="220" height="46" role="img" aria-label="時間：${n[i]}"><path d="M14 14h186m-9-7l9 7-9 7" stroke="#B79C94" stroke-width="3" fill="none"/>${[36,100,164].map((x,k)=>`<circle cx="${x}" cy="14" r="${k===i?10:5}" fill="${k===i?"#C43F1D":"#D9C3B0"}"/><text x="${x}" y="42" text-anchor="middle" font-size="13" font-weight="${k===i?800:400}" fill="${k===i?"#9E2F12":"#755F61"}">${n[k]}</text>`).join("")}</svg>`;
+}
+const say = d=>`<div class="say"><div><p class="en"><strong>${esc(d.role)}:</strong> ${esc(d.en)}</p><p class="soft">${esc(d.zh)}</p></div>${playBtn(d.en)}</div>`;
+const POS={noun:"名詞",verb:"動詞",adj:"形容詞",adjective:"形容詞",adv:"副詞",phrase:"短句",sentence:"句子",idiom:"慣用語","verb phrase":"動詞片語","noun phrase":"名詞片語"};
+const posText = p=>alts(p).map(x=>POS[x]||x).join("／");
+function dueText(c){const r=rec(c.id);if(!r)return "還沒練過";if(r.leech)return "在頑固字收容所";const d=daysUntil(r.due);return d<=0?"今天複習":d===1?"明天複習":`${d} 天後複習`;}
+function cardHtml(c){
+  const sec=(t,h)=>`<section class="sec"><h3>${t}</h3>${h}</section>`;
+  return `${safeImg(c.image_url)?`<img class="cardpic" src="${esc(safeImg(c.image_url))}" alt="">`:""}
+  <div><p class="term">${esc(c.term)}</p><p class="soft"><span class="en">${esc(c.phonetic)}</span>　${esc(posText(c.pos))}</p><p style="font-size:1.2rem;font-weight:700">${esc(c.zh)}</p></div>
+  <div class="row"><button class="btn mini" data-act="say" data-t="${esc(c.term)}" data-r="1">🔊 正常速</button><button class="btn mini" data-act="say" data-t="${esc(c.term)}" data-r="0.8">🐢 慢速</button>${tenseSvg(c.tense)}</div>
+  ${c.memory_hook?`<p class="hook">${esc(c.memory_hook)}</p>`:""}
+  ${c.dialogue.length?sec("實際對話",c.dialogue.map(say).join("")):""}
+  ${c.chinglish_fix?sec("台式 vs 道地",fixHtml(c)):""}
+  ${c.connected_speech?sec("真實連音",`<p>${esc(c.connected_speech)}</p>`):""}
+  ${c.polite_tip?sec("說得更有禮貌",`<p>${esc(c.polite_tip)}</p>`):""}
+  ${c.confusing_pairs.length?sec("別搞混",c.confusing_pairs.map(p=>`<p><strong class="en">${esc(p.word)}</strong>（${esc(p.zh)}）：${esc(p.diff)}</p>`).join("")):""}
+  <div>${meter(mastery(c))}<p class="soft small" style="margin-top:6px">熟練度 ${mastery(c)}%，${dueText(c)}</p></div>`;
+}
+function openDialog(title,body){const d=$("#dlg");d.innerHTML=`<div class="dhead"><h2>${title}</h2><button class="btn mini" data-act="close">關閉</button></div><div class="dbody">${body}</div>`;if(!d.open)d.showModal();d.scrollTop=0;}
+function openCard(id){
+  const c=CARDS.get(id); if(!c)return; state.opened[id]=1; save();
+  const list=sceneOf(c.scene_id).cards,i=list.findIndex(x=>x.id===id),inGame=view.name==="game";
+  const near=(k,t)=>`<button class="btn" style="flex:1" data-act="card" data-id="${esc(list[(i+k+list.length)%list.length].id)}">${t}</button>`;
+  openDialog(`${c.n}. ${esc(c.hotspot.label)}`,cardHtml(c)+(!inGame&&list.length>1?`<div class="row">${near(-1,"上一張")}${near(1,"下一張")}</div>`:""));
+}
+function openSos(){openDialog("🛟 聽不懂時就說",`<div>${SOS.map(p=>`<div class="say"><div><p class="soft small">${esc(p.situation)}</p><p class="en"><strong>${esc(p.en)}</strong></p><p>${esc(p.zh)}</p><p class="soft small">${esc(p.connected_speech)}。${esc(p.tip)}</p></div>${playBtn(p.en)}</div>`).join("")}</div>`);}
+
+/* === 9 遊戲 === */
+let G=null; // 目前這一輪的狀態
+const lineWithTerm = c=>c.dialogue.find(d=>alts(c.term).some(t=>norm(d.en).includes(norm(t))));
+/** 產生一題；教材缺少必要欄位時回傳 null，改用其他題型 */
+function makeQuestion(c,mode){
+  if(mode==="listen"){
+    const others=sceneOf(c.scene_id).cards.filter(x=>x.id!==c.id); if(!others.length)return null;
+    return {spots:[c,...shuffle(others).slice(0,5)].sort((a,b)=>a.n-b.n)};
+  }
+  if(mode==="pair"){
+    if(c.cloze)return {en:c.cloze.en,zh:c.cloze.zh,answer:c.cloze.answer,options:shuffle([c.cloze.answer,c.cloze.wrong]),why:c.cloze.why};
+    const terms=alts(c.term).map(t=>t.replace(/[.?!]+$/,"")),p=c.confusing_pairs.find(p=>!alts(p.word).some(w=>terms.some(t=>norm(t)===norm(w)))); if(!p)return null;
+    let en="",zh=c.zh,answer=terms[0]; // 沒有情境句時，從對話裡挖空
+    for(const d of c.dialogue)for(const t of terms){const at=d.en.toLowerCase().indexOf(t.toLowerCase());if(at>=0&&!en){en=d.en.slice(0,at)+"___"+d.en.slice(at+t.length);zh=d.zh;answer=t;}}
+    return {en,zh,answer,options:shuffle([answer,alts(p.word)[0]]),why:p.diff};
+  }
+  if(mode==="talk"){
+    if(c.dialogue.length<2)return null; const [a,b]=c.dialogue;
+    let bad=c.reply_distractors.filter(x=>norm(x)!==norm(b.en));
+    if(bad.length<2)bad=bad.concat(shuffle(allCards().filter(x=>x.id!==c.id&&x.dialogue[1]&&norm(x.dialogue[1].en)!==norm(b.en)&&norm(x.dialogue[0].en)!==norm(a.en))).map(x=>x.dialogue[1].en));
+    bad=[...new Set(bad)].slice(0,2); return bad.length?{a,answer:b.en,zh:b.zh,options:shuffle([b.en,...bad])}:null;
+  }
+  // 語序題：優先用道地例句，其次用短句本身或對話
+  const fx=c.chinglish_fix,ln=lineWithTerm(c); const fit=s=>{const n=words(alts(s)[0]||"").length;return n>=3&&n<=12;};
+  const src=[fx?.zh&&{en:fx.right,zh:fx.zh},{en:c.term,zh:c.zh},ln,fx&&{en:fx.right,zh:c.zh},...c.dialogue].find(s=>s&&fit(s.en)); if(!src)return null;
+  const one=alts(src.en)[0], target=words(one), end=(one.match(/[.?!]+$/)||[""])[0];
+  if(!/^(I|I'\w+|Wi-Fi|Gate)$/.test(target[0]))target[0]=target[0].charAt(0).toLowerCase()+target[0].slice(1);
+  const extra=c.distractor_words.filter(w=>!target.some(t=>norm(t)===norm(w)));
+  let tiles; do tiles=shuffle([...target.map(t=>({t})),...extra.map(t=>({t,bad:true}))]); while(tiles.filter(x=>!x.bad).map(x=>x.t).join()===target.join()&&new Set(target).size>1);
+  return {en:one,zh:src.zh,target,end,tiles:tiles.map((x,i)=>({...x,i})),placed:[],slips:0,note:fx?.note||""};
+}
+function startRound(mode,scope){
+  const list=buildRound(scope,mode);
+  if(!list.length){toast("這個範圍目前沒有可以玩的題目，換個場景或題型試試。");return;}
+  if(Speech.on){const u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u);} // iOS 需在點擊時先啟用語音
+  // 沒看過的新字先看一眼畫面，再開始出題
+  const intro=[...new Set(list.map(q=>q.id))].filter(id=>isNew(CARDS.get(id))&&!state.opened[id]).map(id=>({id,intro:true}));
+  begin({mode,scope,list:[...intro,...list]});
+}
+function startLeech(){
+  const list=shuffle(allCards().filter(isLeech)).slice(0,4).flatMap(c=>{
+    const ms=shuffle(Object.keys(MODES).filter(m=>makeQuestion(c,m))); return ms.length?[{id:c.id,guide:true},{id:c.id,mode:ms[0]},{id:c.id,mode:ms[1]||ms[0]}]:[];
+  });
+  if(list.length)begin({mode:"leech",scope:"all",list,leech:true});
+}
+function begin(o){Speech.stop();G={...o,i:0,right:0,total:0,missed:[],requeued:0};view={name:"game"};showStep();}
+function showStep(){
+  Speech.stop(); Mic.abort();
+  while(G.i<G.list.length&&(!CARDS.has(G.list[G.i].id)||(!G.leech&&isLeech(CARDS.get(G.list[G.i].id)))||(G.leech&&!isLeech(CARDS.get(G.list[G.i].id)))))G.i++;
+  if(G.i>=G.list.length){G.over=true;render();scrollTo(0,0);if(G.total)sound("win");return;}
+  const s=G.list[G.i],c=CARDS.get(s.id); G.q=null; G.done=false; G.tip="";
+  if(s.intro||s.guide){render();scrollTo(0,0);Speech.speak(c.term);return;}
+  G.q=makeQuestion(c,s.mode); G.t0=0; G.hint=false; G.self=false; render(); scrollTo(0,0);
+  // 反應時間從「聽完題目」開始算，畫面上不顯示計時
+  const q=G.q,startClock=()=>{if(G&&G.q===q&&!G.t0)G.t0=performance.now();};
+  const line=s.mode==="listen"?c.term:s.mode==="talk"?q.a.en:"";
+  if(line)Speech.speak(line).then(r=>{startClock();if(!r.ok&&s.mode==="listen"&&G&&G.q===q&&!G.done&&!Speech.on)revealText();}); else startClock();
+}
+function elapsed(){
+  let ms=G.t0?performance.now()-G.t0:0;
+  if(G.list[G.i].mode==="order")ms=Math.max(0,ms-G.q.target.length*1000); // 扣掉逐一點方塊的手部時間
+  return G.hint?Math.max(ms,SLOW+1):ms;
+}
+function pageGame(){
+  if(G.over)return pageOver();
+  const s=G.list[G.i],c=CARDS.get(s.id);
+  const head=`<div class="row between"><button class="btn mini" data-act="quit">結束</button><span class="soft small">${G.i+1} / ${G.list.length}</span></div>${meter2(G.i/G.list.length*100)}`;
+  let body;
+  if(s.intro)body=`<h1>先認識一個新朋友</h1><div class="box stack"><p class="soft">${esc(sceneOf(c.scene_id).scene_title)}，${esc(c.hotspot.label)}</p><div class="row between"><div><p class="term">${esc(c.term)}</p><p style="font-size:1.15rem">${esc(c.zh)}</p></div>${playBtn(c.term)}</div>${c.memory_hook?`<p class="hook">${esc(c.memory_hook)}</p>`:""}${c.connected_speech?`<p>聽起來像：${esc(c.connected_speech)}</p>`:""}</div><button class="btn main big" data-act="next">記住畫面了</button>`;
+  else if(s.guide)body=`<h1>先慢慢看一遍</h1><div class="box stack">${leechGuide(c)}${c.confusing_pairs.map(p=>`<p><strong class="en">${esc(p.word)}</strong>：${esc(p.diff)}</p>`).join("")}</div><button class="btn main big" data-act="next">試試看</button>`;
+  else body=`<div class="row"><h2>${MODES[s.mode].icon} ${MODES[s.mode].name}</h2>${s.pop?'<span class="pop">⚡ 突襲抽考</span>':""}</div>${QVIEW[s.mode](c,G.q)}<div id="tip" aria-live="polite">${G.tip?`<p class="tip">${esc(G.tip)}</p>`:""}</div><div id="fb" aria-live="polite"></div>`;
+  return `<div class="stack game">${head}${body}</div>`;
+}
+const meter2 = v=>`<span class="meter" style="display:block" aria-hidden="true"><i style="width:${v}%;background:var(--sun)"></i></span>`;
+const QVIEW={
+  listen:(c,q)=>`<div class="prompt"><p>仔細聽，這句話屬於場景裡的哪個位置？</p><div class="row"><button class="btn" data-act="say" data-t="${esc(c.term)}" data-r="1">🔊 再聽一次</button><button class="btn" data-act="say" data-t="${esc(c.term)}" data-r="0.8">🐢 慢速</button><button class="btn" data-act="reveal">聽不到，顯示文字</button></div><p class="en" id="caption"></p></div>
+    <div class="map">${sceneArt(sceneOf(c.scene_id))}${q.spots.map(x=>pinHtml(x,"spot","?")).join("")}</div>`,
+  pair:(c,q)=>`<div class="prompt">${q.en?`<p class="en">${esc(q.en).replace("___",'<span class="blank">&nbsp;</span>')}</p><p class="soft">${esc(q.zh)}</p>`:`<p>「${esc(q.zh)}」的英文是哪一個？</p>`}</div>${optsHtml(q,"two")}`,
+  talk:(c,q)=>`<div class="prompt"><p class="soft">對方說：</p><div class="row"><p class="en">${esc(q.a.en)}</p>${playBtn(q.a.en)}</div><p class="soft">${esc(q.a.zh)}</p></div><p><strong>你會怎麼回？</strong>點選，或直接開口唸出來。</p>${optsHtml(q,"")}
+    <div id="mic"><button class="btn big" data-act="mic">🎤 ${Mic.on?"用麥克風回答":"我用唸的，自己對答案"}</button></div>`,
+  order:(c,q)=>`<div class="prompt"><p style="font-size:1.25rem;font-weight:700">${esc(q.zh)}</p><p class="soft">點方塊拼成英文，有些字是多出來的。</p></div><div id="order">${orderHtml(q)}</div>`
+};
+const optsHtml = (q,cls)=>`<div class="opts ${cls}">${q.options.map((o,i)=>`<button class="opt" data-act="opt" data-i="${i}">${esc(o)}</button>`).join("")}</div>`;
+const orderHtml = q=>`<div class="slots" aria-label="你的句子">${q.placed.map(i=>`<button class="tile" data-act="untile" data-i="${i}" ${G.done?"disabled style='opacity:1;text-decoration:none'":""}>${esc(q.tiles[i].t)}</button>`).join("")}<span class="term">${esc(q.end)}</span></div><div class="bank" style="margin-top:14px">${G.done?"":q.tiles.filter(t=>!q.placed.includes(t.i)).map(t=>`<button class="tile" data-act="tile" data-i="${t.i}" ${t.out?"disabled":""}>${esc(t.t)}</button>`).join("")}</div>`;
+function showTip(t){G.tip=t;$("#tip").innerHTML=`<p class="tip">${esc(t)}</p>`;}
+function revealText(){if(!G?.q||G.done)return;G.hint=true;$("#caption").textContent=CARDS.get(G.list[G.i].id).term;}
+
+/** 點方塊：多餘的字立刻給溫柔提示；排滿後檢查語序，保留前面正確的部分 */
+function placeTile(i){
+  const q=G.q,t=q.tiles[i]; if(G.done||t.out||q.placed.includes(i))return;
+  if(t.bad){q.slips++;t.out=true;sound("soft");redrawOrder();showTip(`這句用不到「${t.t}」。${q.note}`);$("#order").classList.add("shake");setTimeout(()=>$("#order")?.classList.remove("shake"),400);return;}
+  q.placed.push(i); redrawOrder();
+  if(q.placed.length<q.target.length)return;
+  const got=q.placed.map(k=>q.tiles[k].t); let same=0; while(same<got.length&&got[same]===q.target[same])same++;
+  const noPlease=a=>a.map(norm).filter((w,k)=>!(w==="please"&&(k===0||k===a.length-1))).join(" "); // please 放句首或句尾都算對
+  if(same===got.length||(got.length>3&&noPlease(got)===noPlease(q.target)))return finish(q.slips===0,$("#order"));
+  q.slips++; q.placed=q.placed.slice(0,same); sound("soft"); redrawOrder();
+  showTip(q.slips>=2?`差一點點，下一個字是「${q.target[same]}」。`:same?`前面 ${same} 個字對了，後面換個順序看看。`:`先想想看，英文會把哪個字放最前面？`);
+}
+const redrawOrder = ()=>{$("#order").innerHTML=orderHtml(G.q);};
+
+/** 收題：計分、排程、顯示回饋 */
+function finish(ok,el,ms=elapsed()){
+  if(!G||G.done)return; G.done=true; Mic.abort(); if(G.self)$("#mic")?.replaceChildren();
+  const s=G.list[G.i],c=CARDS.get(s.id),ev=grade(c,ok,ms); G.total++;
+  if(ok)G.right++; else{ if(!G.missed.includes(c.id))G.missed.push(c.id);
+    if(!G.leech&&ev!=="leech"&&G.requeued<2&&!G.list.slice(G.i+1).some(x=>x.id===c.id)){ // 答錯的字，本輪稍後再見一次
+      const ms2=Object.keys(MODES).filter(m=>(G.mode==="mix"?m!==s.mode:m===G.mode)&&makeQuestion(c,m)); if(ms2.length){G.list.push({id:c.id,mode:pick(ms2)});G.requeued++;}}
+  }
+  if(s.mode==="order")redrawOrder(); $("#mic")?.remove();
+  sound(ev==="goal"||ev==="released"?"win":ok?"ok":"soft"); if(ok)sparkle(el);
+  const q=G.q, built=s.mode==="order"&&!ok;
+  const why={listen:`在「${c.hotspot.label}」：${c.memory_hook}`,pair:q.why,talk:q.zh?`${q.answer}　${q.zh}`:q.answer,order:q.note}[s.mode];
+  const extra={leech:"這個字先送去頑固字收容所休息，換個方式再認識它。",released:"它離開頑固字收容所了，明天再見一次。",goal:"今日目標達成！"}[ev]||"";
+  $("#fb").innerHTML=`<div class="fb ${ok?"":"miss"}"><h2>${ok?pick(["答對了！","漂亮！","就是這個！"]):built?"拼出來了，明天再練一次":"沒關係，現在記住就好"}</h2>
+    <div class="row between"><div><strong class="en" style="font-size:1.2rem">${esc(s.mode==="order"?q.en:c.term)}</strong><p>${esc(s.mode==="order"?q.zh:c.zh)}</p></div>${playBtn(s.mode==="order"?q.en:c.term)}</div>
+    ${why?`<p>${esc(why)}</p>`:""}${extra?`<p><strong>${extra}</strong></p>`:""}<p class="soft small">${dueText(c)}</p>
+    <div class="row"><button class="btn" data-act="card" data-id="${esc(c.id)}">看完整卡片</button><button class="btn main" style="flex:1" data-act="next" id="next">下一題</button></div></div>`;
+  $("#tip").innerHTML=""; renderChrome(); $("#next").focus({preventScroll:true}); $("#fb").scrollIntoView({block:"nearest",behavior:"smooth"});
+  if(s.mode!=="listen")Speech.speak(s.mode==="talk"?q.answer:s.mode==="order"?q.en:c.term);
+}
+function pageOver(){
+  const met=state.daily[dayKey()]?.met,miss=G.missed.map(id=>CARDS.get(id)).filter(Boolean);
+  return `<div class="stack game"><section class="today"><h1>這一輪完成了！</h1><p style="font-size:1.15rem">${G.total?`${G.total} 題中答對 ${G.right} 題。`:""}${met?"今天的目標也達成了。":`再 ${Math.max(0,state.settings.goal-todayCount())} 題就達成今日目標。`}</p>
+  <button class="btn main big" data-act="${G.leech?"go":"start"}" ${G.leech?'data-v="leech"':`data-mode="${G.mode}" data-scope="${esc(G.scope)}"`}>${G.leech?"回收容所":"再玩一輪"}</button><button class="btn big" data-act="go" data-v="home">回宮殿</button></section>
+  ${miss.length?`<h2>這幾個再看一眼</h2><div class="words">${miss.map(wordRow).join("")}</div>`:""}</div>`;
+}
+
+/** 麥克風作答：支援辨識就比對文字，不支援或被拒絕時改成自評 */
+const Mic={
+  Rec:window.SpeechRecognition||window.webkitSpeechRecognition, on:!!(window.SpeechRecognition||window.webkitSpeechRecognition), r:null,
+  abort(){const r=this.r;this.r=null;try{r?.abort();}catch{}},
+  start(){
+    if(!this.on)return this.selfCheck(); if(this.r)return this.r.stop();
+    Speech.stop(); const q=G.q,ms=elapsed(),r=new this.Rec(); this.r=r; r.lang="en-US"; r.maxAlternatives=3; r.interimResults=false; let heard=false;
+    const btn=t=>{const b=$("#mic .btn");if(b)b.textContent=t;}; btn("🎙️ 正在聽，唸完會自動判斷");
+    const live=()=>this.r===r&&G&&G.q===q&&!G.done;
+    r.onresult=e=>{if(!live())return;heard=true;this.judge([...e.results[0]].map(a=>a.transcript),ms);};
+    r.onerror=e=>{if(!live())return;heard=true;this.r=null;if(["not-allowed","service-not-allowed","network","audio-capture","language-not-supported"].includes(e.error)){this.on=false;showTip("現在不能用語音辨識，改成自己對答案。");this.selfCheck();}else{showTip("沒聽清楚，再唸一次，或直接點選答案。");btn("🎤 再唸一次");}};
+    r.onend=()=>{if(!live())return;this.r=null;if(!heard){showTip("沒聽到聲音，再試一次，或直接點選答案。");btn("🎤 再唸一次");}};
+    const dog=setTimeout(()=>{if(live()){this.abort();this.on=false;showTip("語音辨識沒有回應，改成自己對答案。");this.selfCheck();}},12000);r.addEventListener?.("end",()=>clearTimeout(dog));
+    try{r.start();}catch{clearTimeout(dog);this.r=null;this.on=false;this.selfCheck();}
+  },
+  judge(alts,ms){
+    const q=G.q; let best={s:0,o:""}; for(const a of alts)for(const o of q.options){const s=similar(a,o);if(s>best.s)best={s,o};}
+    if(best.s>=.6){const ok=best.o===q.answer;markOpts(q.options.indexOf(best.o));return finish(ok,$(".opt.right"),ms);}
+    this.r=null; showTip(`我聽到「${alts[0]}」，和選項不太像，再唸一次看看。`); const b=$("#mic .btn"); if(b)b.textContent="🎤 再唸一次";
+  },
+  selfCheck(){
+    G.self=true; const q=G.q; q.selfMs=q.selfMs??elapsed();
+    $("#mic").innerHTML=`<div class="box stack"><p>先在心裡選好，大聲唸出你的回答，再看答案。</p><button class="btn" data-act="selfshow">看答案</button></div>`;
+  },
+  selfShow(){const q=G.q;document.querySelectorAll(".opt").forEach((b,i)=>{b.disabled=true;if(q.options[i]===q.answer)b.classList.add("right");});Speech.speak(q.answer);
+    $("#mic").innerHTML=`<div class="box stack"><p>你剛剛唸的一樣嗎？</p><div class="row"><button class="btn main" style="flex:1" data-act="self" data-ok="1">有，唸對了</button><button class="btn" style="flex:1" data-act="self" data-ok="">還不太順</button></div></div>`;}
+};
+/** 兩句話的相似度 0～1（以單字為單位的最長共同順序） */
+function similar(a,b){const x=norm(a).split(" "),y=norm(b).split(" ");let prev=Array(y.length+1).fill(0);for(const w of x){const cur=[0];y.forEach((v,j)=>cur.push(w===v?prev[j]+1:Math.max(prev[j+1],cur[j])));prev=cur;}return 2*prev[y.length]/(x.length+y.length);}
+function markOpts(chosen){const q=G.q;document.querySelectorAll(".opt").forEach((b,i)=>{b.disabled=true;if(q.options[i]===q.answer)b.classList.add("right");else if(i===chosen)b.classList.add("wrong");});}
+function chooseOpt(i){if(G.done||G.self&&$(".opt:disabled"))return;const ms=elapsed();Speech.stop();markOpts(i);finish(G.q.options[i]===G.q.answer,$(".opt.right"),ms);}
+function chooseSpot(id,el){
+  if(G.done)return; const ms=elapsed(),want=G.list[G.i].id; Speech.stop();
+  document.querySelectorAll(".pin").forEach(p=>{p.disabled=true;if(p.dataset.id===want){p.classList.add("right");p.querySelector("b").textContent="✓";}}); if(id!==want)el.classList.add("wrong");
+  $("#caption").textContent=CARDS.get(want).term; finish(id===want,el,ms);
+}
+
+/* === 10 純聽模式 === */
+// 分頁在背景時瀏覽器會放慢計時器，放進 Worker 可維持停頓長度
+const waiter=(()=>{let w,n=0;const cb=new Map();try{w=new Worker(URL.createObjectURL(new Blob(["onmessage=e=>setTimeout(()=>postMessage(e.data.id),e.data.ms)"])));w.onmessage=e=>{cb.get(e.data)?.();cb.delete(e.data);};w.onerror=()=>{w=null;for(const f of cb.values())f();cb.clear();};}catch{}
+  return ms=>new Promise(r=>{if(!w)return setTimeout(r,ms);cb.set(++n,r);w.postMessage({id:n,ms});});})();
+const Radio={
+  playing:false,mode:"std",blind:false,range:"",i:0,run:0,step:"",lock:null,
+  list(){const r=this.range;const all=allCards();return r==="due"?all.filter(isDue):r==="leech"?all.filter(isLeech):r==="all"?all:all.filter(c=>"s:"+c.scene_id===r);},
+  async start(){
+    const list=this.list(); if(!list.length)return; if(!Speech.on){toast("這個瀏覽器不能播放語音，請改用 Chrome、Edge 或 Safari 開啟。");return;}
+    const run=++this.run,alive=()=>this.playing&&this.run===run; this.playing=true; this.i%=list.length; this.wake(); let fails=0;
+    const talk=async(label,text,opt)=>{if(!alive())return 0;this.step=label;this.draw();const r=await Speech.speak(text,opt);if(alive())fails=r.ok?0:fails+1;return r.ms;};
+    const rest=async(ms,label="")=>{if(!alive())return;if(label){this.step=label;this.draw();}await waiter(ms);};
+    while(alive()){
+      const c=list[this.i%list.length],ex=(lineWithTerm(c)||c.dialogue[1]||c.dialogue[0])?.en,shadow=this.mode==="shadow";
+      const gap=(ms,base)=>shadow?rest(Math.max(1200,ms*1.5),"換你跟著唸"):rest(base); // 影子跟讀留 1.5 倍空白
+      await gap(await talk("英文",c.term),900);
+      await gap(await talk("慢速英文",c.term,{rate:.8}),900);
+      if(!this.blind){await talk("中文",c.zh,{lang:"zh-TW"});await rest(800);}
+      if(ex)await gap(await talk("例句",ex),1600);
+      if(!alive())return;
+      if(fails>=6){this.stop();this.draw();toast("語音一直無法播放，請檢查裝置的語音設定或換個瀏覽器。");return;}
+      this.i=(this.i+1)%list.length;
+    }
+  },
+  stop(){this.playing=false;this.run++;this.step="";Speech.stop();try{this.lock?.release();}catch{}this.lock=null;},
+  toggle(){if(this.playing)this.stop();else this.start();this.draw();},
+  move(d){const n=this.list().length;if(!n)return;this.i=(this.i+d+n)%n;if(this.playing){this.stop();this.start();}this.draw();},
+  async wake(){try{const l=await navigator.wakeLock?.request("screen");if(this.playing){this.lock?.release();this.lock=l;}else l?.release();}catch{}},
+  draw(){const el=$("#radio");if(el)el.innerHTML=this.html();},
+  html(){
+    const list=this.list(),c=list[this.i%(list.length||1)];
+    if(!c)return `<p class="term">這裡沒有可以播的字</p><p class="soft">${this.range==="due"?"今天沒有到期的複習。":"目前沒有頑固字。"}換個播放範圍吧。</p>`;
+    return `<p class="soft">${this.i%list.length+1} / ${list.length}　${esc(sceneOf(c.scene_id).scene_title)}</p><p class="term">${esc(c.term)}</p><p>${this.blind?"盲聽中":esc(c.zh)}</p><p class="soft" style="min-height:1.7em">${this.playing?esc(this.step):"按下播放就能放著聽"}</p>
+    <div class="deck"><button data-act="rmove" data-d="-1" aria-label="上一個">⏮</button><button class="go" data-act="rtoggle" aria-label="${this.playing?"暫停":"播放"}">${this.playing?"⏸":"▶"}</button><button data-act="rmove" data-d="1" aria-label="下一個">⏭</button></div>`;
+  }
+};
+function pageRadio(){
+  if(!Radio.range)Radio.range=allCards().some(isDue)?"due":"all";
+  if(Radio.range.startsWith("s:")&&!sceneOf(Radio.range.slice(2)))Radio.range="all";
+  const o=(v,t)=>`<option value="${esc(v)}" ${Radio.range===v?"selected":""}>${esc(t)}</option>`;
+  const b=(v,t)=>`<button class="btn" style="flex:1" data-act="rmode" data-m="${v}" aria-pressed="${Radio.mode===v}">${t}</button>`;
+  return `<div class="stack game"><h1>上班純聽</h1><section class="radio" id="radio">${Radio.html()}</section>
+  <div class="row">${b("std","標準模式")}${b("shadow","影子跟讀")}</div>
+  <button class="btn" data-act="rblind" aria-pressed="${Radio.blind}">盲聽：只唸英文，不唸中文</button>
+  <label class="field">播放範圍<select id="range">${o("due","只播今日待複習")}${o("leech","只播頑固字")}${o("all","全部場景")}${SCENES.map(s=>o("s:"+s.scene_id,"只播："+s.scene_title)).join("")}</select></label>
+  <p class="soft small">影子跟讀會在每句英文後留 1.5 倍長的空白。用手機聽時請讓螢幕亮著，鎖定螢幕後語音可能會停。</p></div>`;
+}
+
+/* === 11 匯入匯出 === */
+function pageData(){
+  return `<div class="stack game"><h1>教材與進度</h1>
+  <section class="box stack"><h2>➕ 匯入新教材包（JSON）</h2><p class="soft">貼上教材轉換器產生的內容，或選一個 .json 檔。場景代號相同會合併，不同會蓋出新樓層。</p>
+    <textarea id="json" aria-label="教材 JSON" placeholder='{"scene_id":"souvenir_shop","scene_title":"紀念品店","cards":[…]}'></textarea>
+    <div class="row"><button class="btn main" data-act="import">匯入貼上的內容</button><button class="btn" data-act="pickpack">選擇 .json 檔</button><button class="btn" data-act="sample">下載範例</button></div><div id="msg" role="status"></div>
+    ${state.imported.length?`<h3>已匯入的教材</h3>${state.imported.map((p,i)=>`<div class="row between"><span>${esc(p.scene_title)}，${p.cards.length} 張卡</span><button class="btn mini" data-act="rmpack" data-i="${i}">移除</button></div>`).join("")}`:""}</section>
+  ${Sync.section()}${Install.section()}
+  <section class="box stack"><h2>完整進度備份</h2><p class="soft">${Sync.on?"想自己多留一份時，可以匯出成檔案。":"進度只存在這個瀏覽器裡。換手機或清除瀏覽資料前，先匯出一份。"}</p><div class="row"><button class="btn" data-act="export">匯出備份</button><button class="btn" data-act="pickbackup">匯入備份</button></div></section>
+  <section class="box stack"><h2>設定</h2>
+    <label class="field">每日目標<select id="goal">${[5,10,15].map(n=>`<option value="${n}" ${state.settings.goal===n?"selected":""}>${n} 題</option>`).join("")}</select></label>
+    <label class="field">英文聲音<select id="voice"></select></label>
+    <button class="btn" data-act="sfx" aria-pressed="${state.settings.sfx}">提示音效：${state.settings.sfx?"開":"關"}</button></section>
+  <input type="file" id="filepack" accept=".json,application/json" hidden><input type="file" id="filebackup" accept=".json,application/json" hidden></div>`;
+}
+function fillVoices(){const el=$("#voice");if(!el)return;const en=Speech.english;el.innerHTML=en.length?`<option value="">自動選擇</option>`+en.map(v=>`<option value="${esc(v.voiceURI)}" ${v.voiceURI===state.settings.voice?"selected":""}>${esc(v.name)}（${esc(v.lang)}）</option>`).join(""):`<option value="">這個裝置沒有列出英文聲音</option>`;}
+/** 容許 AI 輸出常見的 ```json 外框與前後多餘文字 */
+function parseLoose(t){t=t.replace(/^\uFEFF/,"").trim();try{return JSON.parse(t);}catch(e){const a=t.search(/[\[{]/),b=Math.max(t.lastIndexOf("}"),t.lastIndexOf("]"));if(a<0||b<=a)throw e;return JSON.parse(t.slice(a,b+1));}}
+function importPack(text){
+  let raw; try{raw=parseLoose(text);}catch{return msg("看不懂這段 JSON，可能少了括號或逗號。請重新複製完整內容再貼一次。");}
+  if(raw?.type==="memory-palace-backup")return msg("這是進度備份檔，請用下方的「匯入備份」。");
+  const packs=Array.isArray(raw)?raw:Array.isArray(raw?.scenes)?raw.scenes:[raw]; let added=0,updated=0,skipped=0,fresh=0; const names=[],next=structuredClone(state.imported);
+  for(const p of packs){
+    const {scene,skipped:k}=cleanScene(p); skipped+=k; if(!scene)continue;
+    // 卡片 ID 若已被其他場景使用，加上場景代號，避免共用進度
+    for(const c of scene.cards){const inOther=[...SCENES,...next].some(s=>s.scene_id!==scene.scene_id&&s.cards.some(x=>x.id===c.id));if(inOther)c.id=scene.scene_id+"__"+c.id;}
+    let t=next.find(s=>s.scene_id===scene.scene_id); const live=sceneOf(scene.scene_id);
+    if(!live&&!t)fresh++;
+    const known=new Set([...(live?.cards||[]),...(t?.cards||[])].map(c=>c.id));
+    for(const c of scene.cards)known.has(c.id)?updated++:added++;
+    if(!t)next.push(scene); else{t.scene_title=scene.scene_title;t.pack_name=scene.pack_name||t.pack_name;t.image_url=scene.image_url||t.image_url;for(const c of scene.cards){const i=t.cards.findIndex(x=>x.id===c.id);i<0?t.cards.push(c):t.cards[i]=c;}}
+    next.find(s=>s.scene_id===scene.scene_id).at=Date.now(); names.push(scene.scene_title);
+  }
+  if(!names.length)return msg("找不到可用的卡片。每張卡至少要有 term（英文）和 zh（中文），並放在 cards 裡。");
+  state.imported=next; save(); rebuild(); render();
+  msg(`已匯入「${names.join("、")}」：新增 ${added} 張、更新 ${updated} 張${fresh?`，多了 ${fresh} 個樓層`:""}${skipped?`；有 ${skipped} 張缺少英文或中文，已略過`:""}。`,true);
+}
+function msg(t,ok){const m=$("#msg");m.innerHTML=`<p class="${ok?"fb":"tip"}">${esc(t)}</p>`;m.scrollIntoView({block:"center"});}
+function download(name,obj){const u=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);}
+let ask=null; // 需要確認的動作
+function confirmBox(title,text,label,fn){ask=fn;openDialog(title,`<p>${esc(text)}</p><div class="row"><button class="btn" style="flex:1" data-act="close">取消</button><button class="btn main" style="flex:1" data-act="yes">${esc(label)}</button></div>`);}
+function restoreBackup(text){
+  let raw; try{raw=JSON.parse(text.replace(/^\uFEFF/,""));}catch{raw=null;}
+  if(raw?.type!=="memory-palace-backup"||!isObj(raw.data))return toast("這不是本程式匯出的備份檔。");
+  const next=cleanState(raw.data);
+  confirmBox("還原這份備份？",`備份裡有 ${Object.keys(next.srs).length} 個字的紀錄、${next.imported.length} 份匯入教材。${Sync.on?"還原後會和 Drive 上的進度合併，每個字以最後一次練習為準。":"這台裝置目前的進度會被取代。"}`,"還原備份",()=>{state=next;save();rebuild();Radio.range="";go("home");toast("備份已還原。");});
+}
+const SAMPLE={pack_name:"生活包範例",scene_id:"souvenir_shop",scene_title:"紀念品店",level:1,cards:[
+  {id:"sv_001",term:"Do you need a bag?",phonetic:"/du ju ˌnid ə ˈbæɡ/",pos:"phrase",zh:"需要袋子嗎？",tense:"present",memory_hook:"袋子張開大嘴，追著你手上的磁鐵跑。",connected_speech:"need a → nee-də",polite_tip:null,chinglish_fix:{wrong:"You need bag or not?",right:"Do you need a bag?",note:"用 Do you 開頭，不用在後面加 or not。"},distractor_words:["not","are"],dialogue:[{role:"A",en:"Do you need a bag?",zh:"需要袋子嗎？"},{role:"B",en:"No, thanks. I have one.",zh:"不用，謝謝，我有帶。"}],confusing_pairs:[{word:"Do you need a back?",zh:"（沒有這種說法）",diff:"bag 尾巴是有聲的 g，back 尾巴是氣音 k。"}],hotspot:{x:30,y:45,label:"收銀台"},image_url:""},
+  {id:"sv_002",term:"receipt",phonetic:"/rɪˈsit/",pos:"noun",zh:"收據",tense:"present",memory_hook:"收據長得像捲軸，p 躲在裡面不敢出聲。",connected_speech:"receipt 的 p 不發音",polite_tip:"Could I have a receipt, please?",chinglish_fix:{wrong:"Give me receipt.",right:"Could I have a receipt?",note:"Give me 太像命令，用 Could I have。"},distractor_words:["give","recipe"],dialogue:[{role:"A",en:"Anything else?",zh:"還需要什麼嗎？"},{role:"B",en:"Could I have a receipt?",zh:"可以給我收據嗎？"}],confusing_pairs:[{word:"recipe",zh:"食譜",diff:"receipt 是收據，recipe 是食譜，唸三個音節。"}],hotspot:{x:70,y:60,label:"發票機"},image_url:""}]};
+
+/* === 11b Google Drive 同步 ===
+   每個人用自己的 Google 帳號登入，進度存成自己 Drive 裡的一個檔案，彼此看不到。
+   權限用 drive.file：只碰得到這個遊戲自己建立的檔案。用戶端 ID 本來就是公開資訊，不是密碼。 */
+const GOOGLE_CLIENT_ID = ""; // Google Cloud 的 OAuth 用戶端 ID；留空就不顯示 Drive 功能
+const DRIVE_SCOPE="https://www.googleapis.com/auth/drive.file", DRIVE_FILE="記憶宮殿英文進度.json";
+/** 合併兩份進度：每張卡取最後練習的那份，每日題數按裝置加總，教材取聯集 */
+function mergeState(a,b){
+  const m=cleanState(a),o=cleanState(b);
+  for(const [id,r] of Object.entries(o.srs)){const x=Object.hasOwn(m.srs,id)?m.srs[id]:null;if(!x||r.at>x.at||(r.at===x.at&&r.seen>x.seen))m.srs[id]=r;}
+  Object.assign(m.opened,o.opened);
+  for(const [d,v] of Object.entries(o.daily)){
+    const x=m.daily[d]||(m.daily[d]={n:0,met:false,by:{}});
+    for(const [k,n] of Object.entries(v.by))x.by[k]=Math.max(x.by[k]||0,n);
+    x.n=Math.max(x.n,v.n,Object.values(x.by).reduce((s,n)=>s+n,0)); x.met=x.met||v.met;
+  }
+  for(const [id,t] of Object.entries(o.removed))m.removed[id]=Math.max(m.removed[id]||0,t);
+  for(const p of o.imported){
+    const i=m.imported.findIndex(x=>x.scene_id===p.scene_id); if(i<0){m.imported.push(p);continue;}
+    const x=m.imported[i],[neu,old]=p.at>x.at?[p,x]:[x,p]; m.imported[i]={...neu,cards:[...neu.cards,...old.cards.filter(c=>!neu.cards.some(n=>n.id===c.id))]};
+  }
+  m.imported=m.imported.filter(p=>!(m.removed[p.scene_id]>=p.at));
+  if(o.settings.at>m.settings.at)m.settings={...o.settings,voice:m.settings.voice}; // 聲音每台裝置不同，不同步
+  const d=m.daily[dayKey()]; if(d&&d.n>=m.settings.goal)d.met=true;
+  return m;
+}
+const Sync={
+  cfg:null,busy:false,again:false,error:"",saves:0,timer:0,
+  get ready(){return !!GOOGLE_CLIENT_ID&&location.protocol.startsWith("http");},
+  get on(){return this.ready&&!!this.cfg;},
+  get fresh(){return !!this.cfg?.token&&this.cfg.exp>Date.now()+60000;},
+  home:()=>location.origin+location.pathname.replace(/index\.html$/,""),
+  store(){try{this.cfg?localStorage.setItem(KEY+"_drive",JSON.stringify(this.cfg)):localStorage.removeItem(KEY+"_drive");}catch{}},
+  load(){try{const c=JSON.parse(localStorage.getItem(KEY+"_drive"));if(isObj(c))this.cfg=c;}catch{}},
+  init(){
+    if(!this.ready)return;
+    if(!this.returned()&&this.on)this.fresh?this.run():this.renew();
+  },
+  /** 前往 Google 登入頁。silent 為真時不顯示任何畫面，只幫已同意過的帳號續期 */
+  login(silent){
+    if(/\bLine\//i.test(navigator.userAgent))return openDialog("請換個瀏覽器","<p>Google 不允許在 LINE 裡登入。請點右上角或右下角的選單，選「用預設瀏覽器開啟」，再登入一次。</p>");
+    const st=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join("");
+    try{localStorage.setItem(KEY+"_auth",JSON.stringify({st,silent:!!silent,t:Date.now()}));}catch{return toast("這個瀏覽器不能儲存資料，無法登入。");}
+    const q=new URLSearchParams({client_id:GOOGLE_CLIENT_ID,redirect_uri:this.home(),response_type:"token",scope:DRIVE_SCOPE,state:st});
+    if(silent)q.set("prompt","none"); else if(!this.cfg?.email)q.set("prompt","select_account"); if(this.cfg?.email)q.set("login_hint",this.cfg.email);
+    location.assign("https://accounts.google.com/o/oauth2/v2/auth?"+q);
+  },
+  /** 從 Google 登入頁回來時，取出通行證並馬上清掉網址 */
+  returned(){
+    const h=new URLSearchParams(location.hash.slice(1)); if(!h.has("state")||!(h.has("access_token")||h.has("error")))return false;
+    history.replaceState(null,"",this.home()); let a=null; try{a=JSON.parse(localStorage.getItem(KEY+"_auth"));localStorage.removeItem(KEY+"_auth");}catch{}
+    if(!a||a.st!==h.get("state"))return false; // 不是這台裝置發出的登入，忽略
+    if(h.has("error")){if(a.silent&&this.cfg){this.cfg.need=true;this.store();render();}else toast("沒有完成 Google 登入，進度仍存在這台裝置。");return true;}
+    if(!(h.get("scope")||"").split(" ").includes(DRIVE_SCOPE)){openDialog("少了一個勾選","<p>登入時要勾選「查看、編輯、建立及刪除你透過這個應用程式使用的 Google 雲端硬碟檔案」，才能存進度。</p><button class=\"btn main big\" data-act=\"drivelogin\">再試一次</button>");return true;}
+    const c={token:h.get("access_token"),exp:Date.now()+num(h.get("expires_in"),3600,60,86400)*1000};
+    if(a.silent&&this.cfg){Object.assign(this.cfg,c,{need:false});this.store();this.run();}else this.welcome(c);
+    return true;
+  },
+  /** 手動登入後確認帳號；換成別的帳號時先問，免得兩個人的進度混在一起 */
+  async welcome(c){
+    const old=this.cfg; this.cfg={...c,last:0}; openDialog("連線中","<p>正在讀取你 Drive 裡的進度。</p>");
+    const done=async()=>{
+      this.store(); const ok=await this.run(); if(view.name==="data")render();
+      openDialog(ok?"已連上 Drive":"還沒同步成功",ok?`<p>已登入 ${esc(this.cfg.email||"Google")}，之後玩完會自動存。</p><p>在其他裝置用同一個帳號登入，就能接續進度。</p><button class="btn main big" data-act="close">開始玩</button>`:`<p>${esc(this.error)}</p><button class="btn main big" data-act="close">知道了</button>`);
+    };
+    try{const r=await this.api("drive/v3/about?fields=user(emailAddress)");this.cfg.email=String(r.user?.emailAddress||"");}catch{}
+    if(old?.email&&this.cfg.email&&old.email!==this.cfg.email){
+      const next=this.cfg; this.cfg=old; confirmBox("要換成另一個帳號嗎？",`這台裝置原本用 ${old.email}。繼續的話，這台裝置上的進度會合併到 ${next.email}。`,"換帳號",()=>{this.cfg=next;done();}); return;
+    }
+    await done();
+  },
+  /** 通行證約一小時到期。打開遊戲時自動續期，10 分鐘內最多試一次；離線時不離開頁面 */
+  async renew(){
+    if(!this.on||this.fresh||this.cfg.need||Date.now()-(this.cfg.tried||0)<6e5)return;
+    try{await fetch("https://www.googleapis.com/generate_204",{mode:"no-cors",cache:"no-store"});}catch{return;}
+    if(view.name!=="home"||$("#dlg").open||!this.on)return;
+    this.cfg.tried=Date.now();this.store();this.login(true);
+  },
+  async api(path,opt={}){
+    const ac=new AbortController(),t=setTimeout(()=>ac.abort(),30000);
+    try{
+      const res=await fetch("https://www.googleapis.com/"+path,{...opt,headers:{Authorization:"Bearer "+this.cfg.token,...opt.headers},signal:ac.signal});
+      const text=await res.text(); let body=null; try{body=JSON.parse(text);}catch{}
+      if(res.ok){if(!body)throw "data";return body;}
+      const why=body?.error?.errors?.[0]?.reason||"";
+      throw res.status===401?"auth":why==="storageQuotaExceeded"?"full":why==="accessNotConfigured"||why==="SERVICE_DISABLED"?"setup":res.status===403&&/permission|scope|insufficient/i.test(why)?"auth":"server";
+    }finally{clearTimeout(t);}
+  },
+  schedule(){this.saves++;if(!this.on)return;clearTimeout(this.timer);this.timer=setTimeout(()=>this.run(),4000);},
+  /**
+   * 讀雲端、合併、有差異才寫回。
+   * 兩台同時寫時，被蓋掉的那台本機仍有完整資料，下次同步會自動補回去。
+   */
+  async run(){
+    if(!this.on)return false; if(!this.fresh){this.draw();return false;} if(this.busy){this.again=true;return false;}
+    this.busy=true; this.again=false; clearTimeout(this.timer); const cfg=this.cfg; let ok=false;
+    try{
+      const q=encodeURIComponent("appProperties has { key='app' and value='memory-palace' } and trashed=false");
+      const {files=[]}=await this.api(`drive/v3/files?q=${q}&orderBy=createdTime&fields=files(id)&pageSize=20`); const got=[];
+      for(const f of files){const d=await this.api(`drive/v3/files/${f.id}?alt=media`);if(!isObj(d)||!isObj(d.data))throw "data";got.push(d.data);}
+      if(this.cfg!==cfg)return false;
+      for(const d of got)this.apply(d);
+      const mine={...state,settings:{...state.settings,voice:""}},n=this.saves;
+      if(!got.length||stable(cleanState(got[0]))!==stable(cleanState(mine))){
+        const body=JSON.stringify({type:"memory-palace-backup",version:1,exported_at:new Date().toISOString(),data:mine});
+        if(files.length)await this.api(`upload/drive/v3/files/${files[0].id}?uploadType=media&fields=id`,{method:"PATCH",headers:{"Content-Type":"application/json"},body});
+        else{const b="mp"+Math.random().toString(36).slice(2),meta=JSON.stringify({name:DRIVE_FILE,mimeType:"application/json",appProperties:{app:"memory-palace"}});
+          await this.api("upload/drive/v3/files?uploadType=multipart&fields=id",{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+b},body:`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`});}
+      }
+      for(const f of files.slice(1))await this.api(`drive/v3/files/${f.id}?fields=id`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:'{"trashed":true}'}); // 兩台同時建檔留下的重複檔，已合併，移到垃圾桶
+      ok=true; if(this.saves!==n)this.again=true; this.error=""; if(this.cfg===cfg){cfg.last=Date.now();this.store();}
+    }catch(e){
+      if(e==="auth"&&this.cfg===cfg){cfg.exp=0;this.store();}
+      this.error={auth:"",full:"你的 Google Drive 空間滿了，進度先存在這台裝置。",setup:"Google Cloud 專案還沒啟用 Google Drive API。",data:"雲端的進度檔讀不出來，已停止寫入，避免蓋掉它。",server:"Google 暫時沒有回應，稍後會再試。"}[e]??"現在連不到 Drive，進度先存在這台裝置，稍後會再試。";
+    }finally{this.busy=false;}
+    this.draw(); if(ok&&this.again)this.schedule(); return ok;
+  },
+  apply(remote){
+    const before=stable(state); state=mergeState(state,remote); if(stable(state)===before)return;
+    try{localStorage.setItem(KEY,JSON.stringify(state));}catch{} rebuild();
+    if($("#dlg").open||view.name==="game"||view.name==="radio")renderChrome(); // 不打斷正在玩或正在聽的畫面
+    else if(!(view.name==="data"&&$("#json")?.value))render();
+  },
+  status(){
+    if(!this.on)return ""; if(this.error)return this.error; if(!this.fresh)return "登入已過期，點「重新連線」就會接著同步。";
+    return this.cfg.last?`上次同步：${new Date(this.cfg.last).toLocaleString("zh-TW",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}`:"正在同步…";
+  },
+  draw(){const e=$("#syncbox");if(e)e.outerHTML=this.section();},
+  section(){
+    if(!this.ready)return ""; return `<section class="box stack" id="syncbox"><h2>☁️ 存到 Google Drive</h2>${this.on?`<p>已登入 ${esc(this.cfg.email||"Google")}</p><p class="soft" role="status">${esc(this.status())}</p><div class="row"><button class="btn main" data-act="${this.fresh?"syncnow":"drivelogin"}">${this.fresh?"立即同步":"重新連線"}</button><button class="btn" data-act="driveout">登出</button></div>`
+    :`<p class="soft">用你自己的 Google 帳號登入，進度會自動存成你 Drive 裡的一個小檔案，換手機或電腦都能接續。遊戲只碰得到它自己建立的檔案。</p><button class="btn main" data-act="drivelogin">用 Google 登入</button>`}</section>`;
+  },
+  logout(clear){this.cfg=null;this.error="";this.store();if(clear){state=blank();save();rebuild();}$("#dlg").close();go("data");toast(clear?"已登出，這台裝置的進度已清除。":"已登出，進度仍留在這台裝置。");}
+};
+/* --- 安裝成 App --- */
+const Install={
+  ev:null, get app(){return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;}, get ios(){return /iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);},
+  init(){
+    if(!location.protocol.startsWith("http"))return; // 直接開檔案時不需要
+    const l=document.createElement("link");l.rel="manifest";l.href="manifest.webmanifest";document.head.append(l);
+    addEventListener("beforeinstallprompt",e=>{e.preventDefault();this.ev=e;if(view.name==="data"&&!$("#dlg").open&&!$("#json").value)render();}); addEventListener("appinstalled",()=>{this.ev=null;toast("已安裝，可以從桌面打開了。");});
+    navigator.serviceWorker?.register("sw.js").catch(()=>{});
+  },
+  section(){
+    if(this.app||!location.protocol.startsWith("http"))return "";
+    return `<section class="box stack"><h2>📲 放到桌面</h2>${this.ios?`<p>用 Safari 打開這個網頁，點「分享」，再選「加入主畫面」。</p><p class="soft small">主畫面的 App 和 Safari 分開存進度。${Sync.ready?"請從主畫面打開後再登入 Google。":"已經在 Safari 玩過的話，先匯出備份，再到 App 裡匯入。"}</p>`
+      :this.ev?`<p class="soft">安裝後會有自己的圖示和視窗，沒有網路也能玩。</p><button class="btn main" data-act="install">安裝</button>`:`<p>用 Chrome 或 Edge 打開，從網址列右側的安裝圖示，或瀏覽器選單裡的「安裝」加到桌面。</p>`}</section>`;
+  }
+};
+/** 不受欄位順序影響的比較字串 */
+function stable(v){return JSON.stringify(v,(k,x)=>isObj(x)?Object.fromEntries(Object.entries(x).sort(([a],[b])=>a<b?-1:1)):x);}
+/* === 12 事件與啟動 === */
+const ACT={
+  go:d=>go(d.v), scene:d=>go("scene",{id:d.id}), card:d=>openCard(d.id), sos:openSos, close:()=>$("#dlg").close(),
+  yes:()=>{const f=ask;ask=null;$("#dlg").close();f?.();},
+  say:d=>{if(Radio.playing){Radio.stop();Radio.draw();}if(!Speech.on)return toast("這個瀏覽器不能播放語音，請改用 Chrome、Edge 或 Safari 開啟。");const q=G?.q;Speech.speak(d.t,{rate:+d.r||1}).then(()=>{if(q&&G?.q===q&&!G.t0)G.t0=performance.now();});},
+  start:d=>startRound(d.mode,d.scope||$("#scope")?.value||"all"), leechstart:startLeech,
+  next:()=>{const s=G.list[G.i];if(s.intro||s.guide){state.opened[s.id]=1;save();}else if(!G.done)return;G.i++;showStep();},
+  quit:()=>{if(G.total){Speech.stop();G.over=true;render();scrollTo(0,0);}else go("play");},
+  opt:d=>chooseOpt(+d.i), spot:(d,el)=>chooseSpot(d.id,el), reveal:revealText, tile:d=>placeTile(+d.i),
+  untile:d=>{if(!G.done){G.q.placed=G.q.placed.filter(i=>i!==+d.i);redrawOrder();}},
+  mic:()=>Mic.start(), selfshow:()=>Mic.selfShow(), self:d=>{const ok=!!d.ok;finish(ok,$(".opt.right"),Math.max(FAST,G.q.selfMs));}, // 自評不列入「秒答」
+  rtoggle:()=>Radio.toggle(), rmove:d=>Radio.move(+d.d),
+  rmode:d=>{Radio.mode=d.m;render();}, rblind:()=>{Radio.blind=!Radio.blind;render();},
+  import:()=>{const t=$("#json").value.trim();t?importPack(t):msg("先把教材 JSON 貼進上面的格子。");},
+  pickpack:()=>$("#filepack").click(), pickbackup:()=>$("#filebackup").click(), sample:()=>download("教材範例_紀念品店.json",SAMPLE),
+  rmpack:d=>{const p=state.imported[+d.i];confirmBox("移除這份教材？",`「${p.scene_title}」匯入的 ${p.cards.length} 張卡會移除，學習紀錄會保留，重新匯入就能接著用。`,"移除",()=>{state.removed[p.scene_id]=Date.now();state.imported=state.imported.filter(x=>x.scene_id!==p.scene_id);save();rebuild();render();});},
+  export:()=>{download(`記憶宮殿備份_${dayKey()}.json`,{type:"memory-palace-backup",version:1,exported_at:new Date().toISOString(),data:state});toast("備份已匯出。");},
+  sfx:()=>{state.settings.sfx=!state.settings.sfx;state.settings.at=Date.now();save();render();sound("ok");},
+  drivelogin:()=>Sync.login(), syncnow:()=>{const p=$("#syncbox [role=status]");if(p)p.textContent="正在同步…";Sync.run();},
+  driveout:()=>openDialog("登出 Google",`<p>Drive 裡的進度檔會保留，下次登入就能接續。</p><button class="btn main big" data-act="driveout1">登出，保留這台的進度</button><button class="btn big" data-act="driveout2">登出，並清除這台的進度</button><p class="soft small">這台裝置要給別人用時，選清除，才不會把兩個人的進度混在一起。${Sync.error||!Sync.fresh?"<strong>目前還有進度可能沒同步，建議先重新連線再清除。</strong>":""}</p>`),
+  driveout1:()=>Sync.logout(false), driveout2:async()=>{if(Sync.fresh)await Sync.run();Sync.logout(true);},
+  install:async()=>{const e=Install.ev;Install.ev=null;await e?.prompt();render();}
+};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b&&!b.disabled)ACT[b.dataset.act]?.(b.dataset,b);else if(e.target===$("#dlg"))$("#dlg").close();});
+document.addEventListener("change",async e=>{
+  const t=e.target;
+  if(t.id==="goal"){state.settings.goal=+t.value;state.settings.at=Date.now();const d=state.daily[dayKey()];if(d&&d.n>=state.settings.goal)d.met=true;save();renderChrome();}
+  if(t.id==="voice"){state.settings.voice=t.value;save();Speech.speak("Hello! Nice to meet you.");}
+  if(t.id==="scope")view.scope=t.value;
+  if(t.id==="range"){const was=Radio.playing;Radio.stop();Radio.range=t.value;Radio.i=0;if(was)Radio.start();Radio.draw();}
+  if(t.id==="filepack"||t.id==="filebackup"){const f=t.files[0];t.value="";if(!f)return;let text;try{text=await f.text();}catch{return toast("讀不到這個檔案，請再選一次。");}t.id==="filepack"?importPack(text):restoreBackup(text);}
+});
+$("#dlg").addEventListener("close",()=>{ask=null;if(!Radio.playing)Speech.stop();if(view.name!=="game"&&view.name!=="data"&&view.name!=="radio")render();});
+document.addEventListener("visibilitychange",()=>{if(Sync.on&&Sync.fresh)Sync.run();if(document.visibilityState==="visible"){Sync.renew();if(Radio.playing)Radio.wake();if(view.name==="home"&&!$("#dlg").open)render();}});
+
+addEventListener("online",()=>{if(Sync.on)Sync.run();});
+
+state=load(); rebuild();
+if(Speech.on){Speech.refresh();speechSynthesis.addEventListener?.("voiceschanged",()=>Speech.refresh());}
+Sync.load(); render(); Install.init(); Sync.init();
+if(!Speech.on)toast("這個瀏覽器不能播放語音。在 LINE 裡開啟的話，請改用 Safari 或 Chrome。");
+</script>
+</body>
+</html>
