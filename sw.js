@@ -1,5 +1,5 @@
 // 離線可玩：有網路時一律拿最新版，連不上才用上次存的版本
-const CACHE = "memory-palace-v2";
+const CACHE = "memory-palace-v3";
 const FILES = ["./", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(
