@@ -46,8 +46,8 @@ button{cursor:pointer;touch-action:manipulation}
 .sos{background:var(--ink);color:#fff;border:0;border-radius:999px;padding:10px 16px;min-height:44px;font-weight:700;white-space:nowrap}
 
 .nav{position:fixed;inset:auto 0 0;z-index:20;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.nav div{max-width:980px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr)}
-.nav button{height:var(--nav);border:0;background:none;font-size:.8rem;font-weight:600;color:var(--soft);line-height:1.5}
+.nav div{max-width:980px;margin:auto;display:grid;grid-template-columns:repeat(6,1fr)}
+.nav button{height:var(--nav);border:0;background:none;padding:0;white-space:nowrap;font-size:.8rem;font-weight:600;color:var(--soft);line-height:1.5}
 .nav i{display:block;font-style:normal;font-size:1.35rem;line-height:1.2}
 .nav [aria-current]{color:var(--brand-d);box-shadow:inset 0 4px 0 var(--brand)}
 .badge{background:var(--brand);color:#fff;border-radius:99px;font-size:.72rem;padding:1px 7px;margin-left:3px}
@@ -61,9 +61,9 @@ button{cursor:pointer;touch-action:manipulation}
 .btn[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
 .btn:disabled{opacity:.5;cursor:default}
 .box{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px}
-select,textarea{width:100%;border:2px solid var(--line);border-radius:12px;background:#fff;padding:12px;min-height:52px}
+select,textarea,.field input{width:100%;border:2px solid var(--line);border-radius:12px;background:#fff;padding:12px;min-height:52px}
 textarea{min-height:150px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
-.field{display:grid;gap:6px;font-weight:700}
+.field{display:grid;gap:6px;font-weight:700} .field input{font-weight:400} summary{cursor:pointer;font-weight:700;padding:8px 0}
 
 /* 首頁 */
 .today{background:var(--wash);border-radius:24px;padding:22px;display:grid;gap:14px}
@@ -490,6 +490,7 @@ function enrich(c,base,newArt){
 let state,SCENES=[],CARDS=new Map();
 /** 內建教材＋匯入教材 → SCENES；熱點太靠近時自動挪開 */
 function rebuild(){
+  Mine.tidy();
   SCENES=SCENES_DATA.map(s=>({...cleanScene(s).scene,builtin:true}));
   for(const p of state.imported){
     const s=SCENES.find(x=>x.scene_id===p.scene_id);
@@ -549,13 +550,13 @@ function grade(card,ok,ms){
 function streak(){let n=0,i=state.daily[dayKey()]?.met?0:-1;while(state.daily[dayKey(i)]?.met){n++;i--;}return n;}
 const todayCount = ()=>state.daily[dayKey()]?.n||0;
 
-/** 組一輪題目：到期舊字 → 新字（最多 5 個）→ 突襲抽考 → 提早練習補滿 */
+/** 組一輪題目：到期舊字 → 新字（最多 5 個，單字庫的先）→ 突襲抽考 → 提早練習補滿 */
 function buildRound(scope,mode){
-  const pool=[...CARDS.values()].filter(c=>(scope==="all"||c.scene_id===scope)&&!isLeech(c)&&(mode==="mix"||makeQuestion(c,mode)));
+  const pool=[...CARDS.values()].filter(c=>(scope==="all"||(scope===MINE?Mine.has(c):c.scene_id===scope))&&!isLeech(c)&&(mode==="mix"||makeQuestion(c,mode)));
   const later=shuffle(pool.filter(c=>rec(c.id)&&!isDue(c)));
   const popPool=later.filter(isMastered);
   let main=shuffle(pool.filter(isDue)).slice(0,ROUND);
-  main=main.concat(pool.filter(isNew).slice(0,Math.min(5,ROUND-main.length)));
+  main=main.concat(pool.filter(isNew).sort((a,b)=>Mine.has(b)-Mine.has(a)).slice(0,Math.min(5,ROUND-main.length)));
   main=main.concat(later.filter(c=>!isMastered(c)).slice(0,ROUND-main.length));
   let list=main.map(c=>({id:c.id}));
   // 綜合挑戰題數不足時，同一張卡換題型再出現一次；單一題型不重複
@@ -627,14 +628,14 @@ const sceneArt = s=>{const u=safeImg(s.image_url);return u?`<img src="${esc(u)}"
 const avg = cs=>cs.length?Math.round(cs.reduce((n,c)=>n+mastery(c),0)/cs.length):0;
 const allCards = ()=>[...CARDS.values()];
 const meter = v=>`<span class="meter" style="display:block" role="img" aria-label="熟練度 ${v}%"><i style="width:${v}%"></i></span>`;
-const scopeOptions = sel=>`<option value="all">全部場景</option>`+SCENES.map(s=>`<option value="${esc(s.scene_id)}" ${s.scene_id===sel?"selected":""}>${esc(s.scene_title)}</option>`).join("");
+const scopeOptions = sel=>`<option value="all">全部場景</option>${Mine.list().length?`<option value="${MINE}" ${sel===MINE?"selected":""}>⭐ ${MINE_TITLE}</option>`:""}`+SCENES.filter(s=>s.scene_id!==MINE).map(s=>`<option value="${esc(s.scene_id)}" ${s.scene_id===sel?"selected":""}>${esc(s.scene_title)}</option>`).join("");
 
 function go(name,extra={}){
   if(view.name==="radio"&&name!=="radio")Radio.stop();
   Speech.stop(); Mic.abort(); G=null; view={name,...extra}; render(); scrollTo(0,0);
 }
 function render(){
-  const pages={home:pageHome,scene:pageScene,play:pagePlay,radio:pageRadio,leech:pageLeech,data:pageData,game:pageGame};
+  const pages={home:pageHome,scene:pageScene,play:pagePlay,radio:pageRadio,leech:pageLeech,mine:pageMine,data:pageData,game:pageGame};
   $("#app").innerHTML=pages[view.name]();
   renderChrome(); if(view.name==="data")fillVoices();
 }
@@ -642,7 +643,7 @@ function renderChrome(){
   const n=streak(),L=allCards().filter(isLeech).length;
   $("#streak").innerHTML=n?`🔥 ${n} 天<small> 連續達標</small>`:"";
   const tab={scene:"home",game:"play"}[view.name]||view.name;
-  $("#nav").innerHTML=[["home","🏛️","宮殿"],["play","🎯","挑戰"],["radio","🎧","純聽"],["leech","🧲","頑固字"],["data","📦","教材"]].map(([v,i,t])=>`<button data-act="go" data-v="${v}" ${tab===v?'aria-current="page"':""}><i aria-hidden="true">${i}</i>${t}${v==="leech"&&L?`<span class="badge">${L}</span>`:""}</button>`).join("");
+  $("#nav").innerHTML=[["home","🏛️","宮殿"],["play","🎯","挑戰"],["radio","🎧","純聽"],["mine","⭐","單字庫"],["leech","🧲","頑固字"],["data","📦","教材"]].map(([v,i,t])=>`<button data-act="go" data-v="${v}" ${tab===v?'aria-current="page"':""}><i aria-hidden="true">${i}</i>${t}${v==="leech"&&L?`<span class="badge">${L}</span>`:""}</button>`).join("");
 }
 function pageHome(){
   const n=todayCount(),g=state.settings.goal,due=allCards().filter(isDue).length,met=state.daily[dayKey()]?.met;
@@ -654,7 +655,7 @@ function pageHome(){
     <button class="btn main big" data-act="start" data-mode="mix" data-scope="all">開始綜合挑戰</button>
   </section>
   <div class="row between"><h2>走進你的宮殿</h2><span class="soft small">整體熟練度 ${avg(allCards())}%</span></div>
-  <div class="floors">${SCENES.map((s,i)=>`<button class="floor" data-act="scene" data-id="${esc(s.scene_id)}"><span class="no">${i+1}F</span><span class="pic">${sceneArt(s)}</span><span class="txt"><strong>${esc(s.scene_title)}</strong><span class="soft small">${s.cards.length} 張卡，看過 ${s.cards.filter(c=>state.opened[c.id]||rec(c.id)).length} 張</span>${meter(avg(s.cards))}</span></button>`).join("")}</div>
+  <div class="floors">${SCENES.filter(s=>s.scene_id!==MINE).map((s,i)=>`<button class="floor" data-act="scene" data-id="${esc(s.scene_id)}"><span class="no">${i+1}F</span><span class="pic">${sceneArt(s)}</span><span class="txt"><strong>${esc(s.scene_title)}</strong><span class="soft small">${s.cards.length} 張卡，看過 ${s.cards.filter(c=>state.opened[c.id]||rec(c.id)).length} 張</span>${meter(avg(s.cards))}</span></button>`).join("")}</div>
   </div>`;
 }
 const pinHtml = (c,act,n,cls="")=>`<button class="pin ${cls}" style="left:${c.hotspot.x}%;top:${c.hotspot.y}%" data-act="${act}" data-id="${esc(c.id)}"><b>${n}</b><span>${esc(c.hotspot.label)}</span></button>`;
@@ -705,7 +706,7 @@ function cardHtml(c){
   const sec=(t,h)=>`<section class="sec"><h3>${t}</h3>${h}</section>`;
   return `${safeImg(c.image_url)?`<img class="cardpic" src="${esc(safeImg(c.image_url))}" alt="">`:""}
   <div><p class="term">${esc(c.term)}</p><p class="soft"><span class="en">${esc(c.phonetic)}</span>　${esc(posText(c.pos))}</p><p style="font-size:1.2rem;font-weight:700">${esc(c.zh)}</p></div>
-  <div class="row"><button class="btn mini" data-act="say" data-t="${esc(c.term)}" data-r="1">🔊 正常速</button><button class="btn mini" data-act="say" data-t="${esc(c.term)}" data-r="0.8">🐢 慢速</button>${tenseSvg(c.tense)}</div>
+  <div class="row"><button class="btn mini" data-act="say" data-t="${esc(c.term)}" data-r="1">🔊 正常速</button><button class="btn mini" data-act="say" data-t="${esc(c.term)}" data-r="0.8">🐢 慢速</button>${isOwn(c)?"":tenseSvg(c.tense)}</div>
   ${c.memory_hook?`<p class="hook">${esc(c.memory_hook)}</p>`:""}
   ${c.dialogue.length?sec("實際對話",c.dialogue.map(say).join("")):""}
   ${c.chinglish_fix?sec("台式 vs 道地",fixHtml(c)):""}
@@ -719,7 +720,7 @@ function openCard(id){
   const c=CARDS.get(id); if(!c)return; state.opened[id]=1; save();
   const list=sceneOf(c.scene_id).cards,i=list.findIndex(x=>x.id===id),inGame=view.name==="game";
   const near=(k,t)=>`<button class="btn" style="flex:1" data-act="card" data-id="${esc(list[(i+k+list.length)%list.length].id)}">${t}</button>`;
-  openDialog(`${c.n}. ${esc(c.hotspot.label)}`,cardHtml(c)+(!inGame&&list.length>1?`<div class="row">${near(-1,"上一張")}${near(1,"下一張")}</div>`:""));
+  openDialog(`${c.n}. ${esc(c.hotspot.label)}`,cardHtml(c)+Mine.actions(c,inGame)+(!inGame&&list.length>1?`<div class="row">${near(-1,"上一張")}${near(1,"下一張")}</div>`:""));
 }
 function openSos(){openDialog("🛟 聽不懂時就說",`<div>${SOS.map(p=>`<div class="say"><div><p class="soft small">${esc(p.situation)}</p><p class="en"><strong>${esc(p.en)}</strong></p><p>${esc(p.zh)}</p><p class="soft small">${esc(p.connected_speech)}。${esc(p.tip)}</p></div>${playBtn(p.en)}</div>`).join("")}</div>`);}
 
@@ -728,6 +729,7 @@ let G=null; // 目前這一輪的狀態
 const lineWithTerm = c=>c.dialogue.find(d=>alts(c.term).some(t=>norm(d.en).includes(norm(t))));
 /** 產生一題；教材缺少必要欄位時回傳 null，改用其他題型 */
 function makeQuestion(c,mode){
+  if(isOwn(c)&&(mode==="listen"||mode==="pair"&&!c.cloze&&!c.confusing_pairs.length))return Mine.question(c,mode);
   if(mode==="listen"){
     const others=sceneOf(c.scene_id).cards.filter(x=>x.id!==c.id); if(!others.length)return null;
     return {spots:[c,...shuffle(others).slice(0,5)].sort((a,b)=>a.n-b.n)};
@@ -747,7 +749,7 @@ function makeQuestion(c,mode){
   }
   // 語序題：優先用道地例句，其次用短句本身或對話
   const fx=c.chinglish_fix,ln=lineWithTerm(c); const fit=s=>{const n=words(alts(s)[0]||"").length;return n>=3&&n<=12;};
-  const src=[fx?.zh&&{en:fx.right,zh:fx.zh},{en:c.term,zh:c.zh},ln,fx&&{en:fx.right,zh:c.zh},...c.dialogue].find(s=>s&&fit(s.en)); if(!src)return null;
+  const src=[fx?.zh&&{en:fx.right,zh:fx.zh},{en:c.term,zh:c.zh},ln,fx&&{en:fx.right,zh:c.zh},...c.dialogue].find(s=>s&&s.zh&&fit(s.en)); if(!src)return null;
   const one=alts(src.en)[0], target=words(one), end=(one.match(/[.?!]+$/)||[""])[0];
   if(!/^(I|I'\w+|Wi-Fi|Gate)$/.test(target[0]))target[0]=target[0].charAt(0).toLowerCase()+target[0].slice(1);
   const extra=c.distractor_words.filter(w=>!target.some(t=>norm(t)===norm(w)));
@@ -793,14 +795,14 @@ function pageGame(){
   let body;
   if(s.intro)body=`<h1>先認識一個新朋友</h1><div class="box stack"><p class="soft">${esc(sceneOf(c.scene_id).scene_title)}，${esc(c.hotspot.label)}</p><div class="row between"><div><p class="term">${esc(c.term)}</p><p style="font-size:1.15rem">${esc(c.zh)}</p></div>${playBtn(c.term)}</div>${c.memory_hook?`<p class="hook">${esc(c.memory_hook)}</p>`:""}${c.connected_speech?`<p>聽起來像：${esc(c.connected_speech)}</p>`:""}</div><button class="btn main big" data-act="next">記住畫面了</button>`;
   else if(s.guide)body=`<h1>先慢慢看一遍</h1><div class="box stack">${leechGuide(c)}${c.confusing_pairs.map(p=>`<p><strong class="en">${esc(p.word)}</strong>：${esc(p.diff)}</p>`).join("")}</div><button class="btn main big" data-act="next">試試看</button>`;
-  else body=`<div class="row"><h2>${MODES[s.mode].icon} ${MODES[s.mode].name}</h2>${s.pop?'<span class="pop">⚡ 突襲抽考</span>':""}</div>${QVIEW[s.mode](c,G.q)}<div id="tip" aria-live="polite">${G.tip?`<p class="tip">${esc(G.tip)}</p>`:""}</div><div id="fb" aria-live="polite"></div>`;
+  else body=`<div class="row"><h2>${MODES[s.mode].icon} ${G.q.name||MODES[s.mode].name}</h2>${s.pop?'<span class="pop">⚡ 突襲抽考</span>':""}</div>${QVIEW[s.mode](c,G.q)}<div id="tip" aria-live="polite">${G.tip?`<p class="tip">${esc(G.tip)}</p>`:""}</div><div id="fb" aria-live="polite"></div>`;
   return `<div class="stack game">${head}${body}</div>`;
 }
 const meter2 = v=>`<span class="meter" style="display:block" aria-hidden="true"><i style="width:${v}%;background:var(--sun)"></i></span>`;
 const QVIEW={
-  listen:(c,q)=>`<div class="prompt"><p>仔細聽，這句話屬於場景裡的哪個位置？</p><div class="row"><button class="btn" data-act="say" data-t="${esc(c.term)}" data-r="1">🔊 再聽一次</button><button class="btn" data-act="say" data-t="${esc(c.term)}" data-r="0.8">🐢 慢速</button><button class="btn" data-act="reveal">聽不到，顯示文字</button></div><p class="en" id="caption"></p></div>
-    <div class="map">${sceneArt(sceneOf(c.scene_id))}${q.spots.map(x=>pinHtml(x,"spot","?")).join("")}</div>`,
-  pair:(c,q)=>`<div class="prompt">${q.en?`<p class="en">${esc(q.en).replace("___",'<span class="blank">&nbsp;</span>')}</p><p class="soft">${esc(q.zh)}</p>`:`<p>「${esc(q.zh)}」的英文是哪一個？</p>`}</div>${optsHtml(q,"two")}`,
+  listen:(c,q)=>`<div class="prompt"><p>${q.own?"仔細聽，這是什麼意思？":"仔細聽，這句話屬於場景裡的哪個位置？"}</p><div class="row"><button class="btn" data-act="say" data-t="${esc(c.term)}" data-r="1">🔊 再聽一次</button><button class="btn" data-act="say" data-t="${esc(c.term)}" data-r="0.8">🐢 慢速</button><button class="btn" data-act="reveal">聽不到，顯示文字</button></div><p class="en" id="caption"></p></div>
+    ${q.own?optsHtml(q,""):`<div class="map">${sceneArt(sceneOf(c.scene_id))}${q.spots.map(x=>pinHtml(x,"spot","?")).join("")}</div>`}`,
+  pair:(c,q)=>`<div class="prompt">${q.en?`<p class="en">${esc(q.en).replace("___",'<span class="blank">&nbsp;</span>')}</p><p class="soft">${esc(q.zh)}</p>`:`<p>「${esc(q.zh)}」的英文是哪一個？</p>`}</div>${optsHtml(q,q.own&&q.options.some(o=>o.length>16)?"":"two")}`,
   talk:(c,q)=>`<div class="prompt"><p class="soft">對方說：</p><div class="row"><p class="en">${esc(q.a.en)}</p>${playBtn(q.a.en)}</div><p class="soft">${esc(q.a.zh)}</p></div><p><strong>你會怎麼回？</strong>點選，或直接開口唸出來。</p>${optsHtml(q,"")}
     <div id="mic"><button class="btn big" data-act="mic">🎤 ${Mic.on?"用麥克風回答":"我用唸的，自己對答案"}</button></div>`,
   order:(c,q)=>`<div class="prompt"><p style="font-size:1.25rem;font-weight:700">${esc(q.zh)}</p><p class="soft">點方塊拼成英文，有些字是多出來的。</p></div><div id="order">${orderHtml(q)}</div>`
@@ -835,11 +837,11 @@ function finish(ok,el,ms=elapsed()){
   if(s.mode==="order")redrawOrder(); $("#mic")?.remove();
   sound(ev==="goal"||ev==="released"?"win":ok?"ok":"soft"); if(ok)sparkle(el);
   const q=G.q, built=s.mode==="order"&&!ok;
-  const why={listen:`在「${c.hotspot.label}」：${c.memory_hook}`,pair:q.why,talk:q.zh?`${q.answer}　${q.zh}`:q.answer,order:q.note}[s.mode];
+  const why={listen:q.own?q.why:`在「${c.hotspot.label}」：${c.memory_hook}`,pair:q.why,talk:q.zh?`${q.answer}　${q.zh}`:q.answer,order:q.note}[s.mode];
   const extra={leech:"這個字先送去頑固字收容所休息，換個方式再認識它。",released:"它離開頑固字收容所了，明天再見一次。",goal:"今日目標達成！"}[ev]||"";
   $("#fb").innerHTML=`<div class="fb ${ok?"":"miss"}"><h2>${ok?pick(["答對了！","漂亮！","就是這個！"]):built?"拼出來了，明天再練一次":"沒關係，現在記住就好"}</h2>
     <div class="row between"><div><strong class="en" style="font-size:1.2rem">${esc(s.mode==="order"?q.en:c.term)}</strong><p>${esc(s.mode==="order"?q.zh:c.zh)}</p></div>${playBtn(s.mode==="order"?q.en:c.term)}</div>
-    ${why?`<p>${esc(why)}</p>`:""}${extra?`<p><strong>${extra}</strong></p>`:""}<p class="soft small">${dueText(c)}</p>
+    ${why?`<p>${esc(why)}</p>`:""}${extra?`<p><strong>${extra}</strong></p>`:""}<div class="row between"><p class="soft small">${dueText(c)}</p>${Mine.star(c)}</div>
     <div class="row"><button class="btn" data-act="card" data-id="${esc(c.id)}">看完整卡片</button><button class="btn main" style="flex:1" data-act="next" id="next">下一題</button></div></div>`;
   $("#tip").innerHTML=""; renderChrome(); $("#next").focus({preventScroll:true}); $("#fb").scrollIntoView({block:"nearest",behavior:"smooth"});
   if(s.mode!=="listen")Speech.speak(s.mode==="talk"?q.answer:s.mode==="order"?q.en:c.term);
@@ -894,7 +896,7 @@ const waiter=(()=>{let w,n=0;const cb=new Map();try{w=new Worker(URL.createObjec
   return ms=>new Promise(r=>{if(!w)return setTimeout(r,ms);cb.set(++n,r);w.postMessage({id:n,ms});});})();
 const Radio={
   playing:false,mode:"std",blind:false,range:"",i:0,run:0,step:"",lock:null,
-  list(){const r=this.range;const all=allCards();return r==="due"?all.filter(isDue):r==="leech"?all.filter(isLeech):r==="all"?all:all.filter(c=>"s:"+c.scene_id===r);},
+  list(){const r=this.range;const all=allCards();return r==="due"?all.filter(isDue):r==="leech"?all.filter(isLeech):r==="mine"?Mine.list():r==="all"?all:all.filter(c=>"s:"+c.scene_id===r);},
   async start(){
     const list=this.list(); if(!list.length)return; if(!Speech.on){toast("這個瀏覽器不能播放語音，請改用 Chrome、Edge 或 Safari 開啟。");return;}
     const run=++this.run,alive=()=>this.playing&&this.run===run; this.playing=true; this.i%=list.length; this.wake(); let fails=0;
@@ -919,7 +921,7 @@ const Radio={
   draw(){const el=$("#radio");if(el)el.innerHTML=this.html();},
   html(){
     const list=this.list(),c=list[this.i%(list.length||1)];
-    if(!c)return `<p class="term">這裡沒有可以播的字</p><p class="soft">${this.range==="due"?"今天沒有到期的複習。":"目前沒有頑固字。"}換個播放範圍吧。</p>`;
+    if(!c)return `<p class="term">這裡沒有可以播的字</p><p class="soft">${this.range==="due"?"今天沒有到期的複習。":this.range==="mine"?"單字庫還是空的。":"目前沒有頑固字。"}換個播放範圍吧。</p>`;
     return `<p class="soft">${this.i%list.length+1} / ${list.length}　${esc(sceneOf(c.scene_id).scene_title)}</p><p class="term">${esc(c.term)}</p><p>${this.blind?"盲聽中":esc(c.zh)}</p><p class="soft" style="min-height:1.7em">${this.playing?esc(this.step):"按下播放就能放著聽"}</p>
     <div class="deck"><button data-act="rmove" data-d="-1" aria-label="上一個">⏮</button><button class="go" data-act="rtoggle" aria-label="${this.playing?"暫停":"播放"}">${this.playing?"⏸":"▶"}</button><button data-act="rmove" data-d="1" aria-label="下一個">⏭</button></div>`;
   }
@@ -932,7 +934,7 @@ function pageRadio(){
   return `<div class="stack game"><h1>上班純聽</h1><section class="radio" id="radio">${Radio.html()}</section>
   <div class="row">${b("std","標準模式")}${b("shadow","影子跟讀")}</div>
   <button class="btn" data-act="rblind" aria-pressed="${Radio.blind}">盲聽：只唸英文，不唸中文</button>
-  <label class="field">播放範圍<select id="range">${o("due","只播今日待複習")}${o("leech","只播頑固字")}${o("all","全部場景")}${SCENES.map(s=>o("s:"+s.scene_id,"只播："+s.scene_title)).join("")}</select></label>
+  <label class="field">播放範圍<select id="range">${o("due","只播今日待複習")}${o("mine","只播我的單字庫")}${o("leech","只播頑固字")}${o("all","全部場景")}${SCENES.filter(s=>s.scene_id!==MINE).map(s=>o("s:"+s.scene_id,"只播："+s.scene_title)).join("")}</select></label>
   <p class="soft small">影子跟讀會在每句英文後留 1.5 倍長的空白。用手機聽時請讓螢幕亮著，鎖定螢幕後語音可能會停。</p></div>`;
 }
 
@@ -942,7 +944,7 @@ function pageData(){
   <section class="box stack"><h2>➕ 匯入新教材包（JSON）</h2><p class="soft">貼上教材轉換器產生的內容，或選一個 .json 檔。場景代號相同會合併，不同會蓋出新樓層。</p>
     <textarea id="json" aria-label="教材 JSON" placeholder='{"scene_id":"souvenir_shop","scene_title":"紀念品店","cards":[…]}'></textarea>
     <div class="row"><button class="btn main" data-act="import">匯入貼上的內容</button><button class="btn" data-act="pickpack">選擇 .json 檔</button><button class="btn" data-act="sample">下載範例</button></div><div id="msg" role="status"></div>
-    ${state.imported.length?`<h3>已匯入的教材</h3>${state.imported.map((p,i)=>`<div class="row between"><span>${esc(p.scene_title)}，${p.cards.length} 張卡</span><button class="btn mini" data-act="rmpack" data-i="${i}">移除</button></div>`).join("")}`:""}</section>
+    ${state.imported.some(p=>p.scene_id!==MINE)?`<h3>已匯入的教材</h3>${state.imported.map((p,i)=>p.scene_id===MINE?"":`<div class="row between"><span>${esc(p.scene_title)}，${p.cards.length} 張卡</span><button class="btn mini" data-act="rmpack" data-i="${i}">移除</button></div>`).join("")}`:""}</section>
   ${Sync.section()}${Install.section()}
   <section class="box stack"><h2>完整進度備份</h2><p class="soft">${Sync.on?"想自己多留一份時，可以匯出成檔案。":"進度只存在這個瀏覽器裡。換手機或清除瀏覽資料前，先匯出一份。"}</p><div class="row"><button class="btn" data-act="export">匯出備份</button><button class="btn" data-act="pickbackup">匯入備份</button></div></section>
   <section class="box stack"><h2>設定</h2>
@@ -1107,7 +1109,7 @@ const Sync={
     const before=stable(state); state=mergeState(state,remote); if(stable(state)===before)return;
     try{localStorage.setItem(KEY,JSON.stringify(state));}catch{} rebuild();
     if($("#dlg").open||view.name==="game"||view.name==="radio")renderChrome(); // 不打斷正在玩或正在聽的畫面
-    else if(!(view.name==="data"&&$("#json")?.value))render();
+    else if(!(view.name==="data"&&$("#json")?.value)&&!Mine.typing())render();
   },
   status(){
     if(!this.on)return ""; if(this.error)return this.error; if(!this.fresh)return "登入已過期，點「重新連線」就會接著同步。";
@@ -1137,6 +1139,101 @@ const Install={
 };
 /** 不受欄位順序影響的比較字串 */
 function stable(v){return JSON.stringify(v,(k,x)=>isObj(x)?Object.fromEntries(Object.entries(x).sort(([a],[b])=>a<b?-1:1)):x);}
+/* === 11c 我的單字庫 ===
+   自己加的字：存成一份 scene_id 為 my_words 的匯入教材，和其他卡片共用複習排程。
+   標成不熟的現有卡片、刪掉的字：只在 removed 裡記時間，格式和合併規則都沿用舊的，舊版程式也不會弄丟。
+     mark_on:卡片id／mark_off:卡片id → 哪個時間比較新就算哪個；自己加的字的 id → 已刪除，同步時不會再跑回來 */
+const MINE="my_words", MINE_TITLE="我的單字庫";
+const isOwn = c=>c.scene_id===MINE;
+const Mine={
+  marked:id=>(state.removed["mark_on:"+id]||0)>(state.removed["mark_off:"+id]||0),
+  has(c){return isOwn(c)||this.marked(c.id);},
+  list(){return allCards().filter(c=>this.has(c));},
+  pack:()=>state.imported.find(p=>p.scene_id===MINE),
+  /** 別台裝置同步回來的內容，可能還帶著這裡已經刪掉的字 */
+  tidy(){
+    const p=this.pack(); if(!p)return;
+    p.cards=p.cards.filter(c=>!Object.hasOwn(state.removed,c.id));
+    if(!p.cards.length)state.imported=state.imported.filter(x=>x!==p);
+  },
+  commit(cards){
+    const {scene}=cleanScene({pack_name:MINE_TITLE,scene_id:MINE,scene_title:MINE_TITLE,level:1,cards});
+    state.imported=state.imported.filter(p=>p.scene_id!==MINE); if(scene)state.imported.push({...scene,at:Date.now()});
+    save(); rebuild();
+  },
+  raw:(id,w)=>({id,term:w.term,zh:w.zh,memory_hook:w.hook||"",dialogue:w.ex?[{role:"A",en:w.ex,zh:w.exZh||""}]:[],hotspot:{label:w.zh}}),
+  /** 收進一批字：教材裡已經有的，直接把那張卡標成不熟，不重複建卡 */
+  add(items){
+    const known=new Map(),out={added:0,marked:0,dup:0},fresh=[];
+    for(const c of allCards())for(const t of [c.term,...alts(c.term)])if(!known.has(norm(t)))known.set(norm(t),c);
+    for(const w of items){
+      const k=norm(w.term),c=known.get(k);
+      if(c&&(c===true||this.has(c)))out.dup++;
+      else if(c){this.mark(c.id,true,false);out.marked++;}
+      else{fresh.push(this.raw("mw_"+Date.now().toString(36)+Math.random().toString(36).slice(2,8),w));known.set(k,true);out.added++;}
+    }
+    this.commit([...(this.pack()?.cards||[]),...fresh]); return out;
+  },
+  /** 標成不熟：從今天重新開始排複習；拿掉時只是離開單字庫，學習紀錄照舊 */
+  mark(id,on,keep=true){
+    const a="mark_on:"+id,b="mark_off:"+id,r=rec(id);
+    state.removed[on?a:b]=Math.max(Date.now(),(state.removed[on?b:a]||0)+1);
+    if(on&&r&&!r.leech)Object.assign(r,{reps:0,interval:1,due:dayKey(),at:Date.now()});
+    if(keep)save();
+  },
+  remove(id){state.removed[id]=Date.now();this.commit((this.pack()?.cards||[]).filter(c=>c.id!==id));},
+  /** 一行一個字：「receipt 收據」「receipt, 收據」「1. receipt /rɪˈsit/ n. 收據」都看得懂 */
+  parseLine(line){
+    const m=line.trim().match(/^(.*?)[\s,，、:：;；|=\-–—－]*([（(]?[\u3400-\u9fff].*)$/); if(!m)return null;
+    const term=m[1].replace(/^\s*(\d+[.)、]|[-•*])\s*/,"").replace(/\s*(\/[^\s/][^/]*\/|\[[^\]]*\])/g,"").replace(/\s+(n|v|vt|vi|adj|adv|prep|conj|phr)\.$/i,"").trim();
+    return norm(term)?{term,zh:m[2].replace(/^[（(]([^（()）]*)[)）]$/,"$1").trim()}:null;
+  },
+  /** 自己加的字通常只有中英文，改用四選一出題 */
+  question(c,mode){
+    const face=mode==="listen"?x=>x.zh:x=>alts(x.term)[0]||x.term,len=x=>x.term.split(/\s+/).length,mine=face(c),seen=new Set([norm(mine)||mine]);
+    const near=shuffle(allCards()).filter(x=>{const f=face(x),k=norm(f)||f;if(x.id===c.id||x.zh===c.zh||seen.has(k))return false;seen.add(k);return true;}).sort((a,b)=>Math.abs(len(a)-len(c))-Math.abs(len(b)-len(c)));
+    if(!near.length)return null;
+    const q={own:true,answer:mine,options:shuffle([mine,...shuffle(near.slice(0,8)).slice(0,3).map(face)]),why:c.memory_hook,en:"",zh:c.zh};
+    if(mode==="listen")return {...q,name:"聽英文選中文"};
+    const d=c.dialogue[0],at=d?(" "+d.en.toLowerCase()+" ").search(new RegExp("[^a-z]"+mine.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![a-z])")):-1;
+    if(at>=0)Object.assign(q,{en:d.en.slice(0,at)+"___"+d.en.slice(at+mine.length),zh:d.zh?`${d.zh}（${c.zh}）`:c.zh});
+    return {...q,name:"看中文選英文"};
+  },
+  typing:()=>view.name==="mine"&&[...document.querySelectorAll("#app input,#app textarea")].some(e=>e.value!==e.defaultValue),
+  star(c){return isOwn(c)?"":`<button class="btn mini" data-act="mark" data-id="${esc(c.id)}" aria-pressed="${this.marked(c.id)}">${this.marked(c.id)?"⭐ 已在單字庫，點一下拿掉":"⭐ 不熟，收進單字庫"}</button>`;},
+  actions(c,inGame){return isOwn(c)?inGame?"":`<div class="row"><button class="btn" style="flex:1" data-act="mineedit" data-id="${esc(c.id)}">編輯</button><button class="btn" style="flex:1" data-act="minedel" data-id="${esc(c.id)}">刪除</button></div>`:`<div>${this.star(c)}</div>`;},
+  row(c,i){return `<button class="word" data-act="card" data-id="${esc(c.id)}"><span class="n">${i+1}</span><span><strong class="en">${esc(c.term)}</strong><span class="soft">${esc(c.zh)}</span>${meter(mastery(c))}<span class="soft small">${dueText(c)}${isOwn(c)?"":"・"+esc(sceneOf(c.scene_id).scene_title)}</span></span></button>`;},
+  submit(){
+    const v=id=>$("#"+id).value.trim(),w={term:v("mw_term"),zh:v("mw_zh"),ex:v("mw_ex"),exZh:v("mw_exzh"),hook:v("mw_hook")};
+    if(!norm(w.term))return toast("先填英文單字。"); if(!w.zh)return toast("也要填中文意思，複習時才有得對。");
+    const old=view.edit&&this.pack()?.cards.find(c=>c.id===view.edit);
+    if(old){this.commit(this.pack().cards.map(c=>c===old?{...old,...this.raw(old.id,w)}:c));go("mine");return toast("已更新。");}
+    const r=this.add([w]); view={name:"mine"}; render(); $("#mw_term").focus();
+    toast(r.dup?"這個字已經在單字庫裡。":r.marked?"教材裡已經有這個字，直接幫你標成不熟。":"收進單字庫了。");
+  },
+  bulk(){
+    const good=[],bad=[]; for(const l of $("#mw_bulk").value.split("\n"))if(l.trim()){const w=this.parseLine(l);w?good.push(w):bad.push(l);}
+    if(!good.length)return toast("每行要有英文和中文，例如：receipt 收據");
+    const r=this.add(good); view={name:"mine"}; render();
+    if(bad.length){$("#mw_more").open=true;$("#mw_bulk").value=bad.join("\n");}
+    toast(`收進 ${r.added+r.marked} 個字${r.dup?`，${r.dup} 個本來就有`:""}${bad.length?`，${bad.length} 行缺英文或中文，留在格子裡`:""}。`);
+  }
+};
+function pageMine(){
+  const e=view.edit?CARDS.get(view.edit):null,d=e?.dialogue[0],rank=c=>{const r=rec(c.id);return !r?0:r.leech?1:daysUntil(r.due)<=0?-1:1+r.interval;};
+  const list=Mine.list().sort((a,b)=>rank(a)-rank(b)),due=list.filter(isDue).length,fresh=list.filter(isNew).length;
+  const f=(id,t,v,ph,x="")=>`<label class="field">${t}<input id="${id}" value="${esc(v||"")}" placeholder="${ph}" maxlength="200" autocomplete="off" ${x}></label>`,en='lang="en" autocapitalize="off" spellcheck="false"';
+  return `<div class="stack game"><h1>${MINE_TITLE}</h1>
+  ${e?"":`<section class="today"><p style="font-size:1.15rem;font-weight:700">${list.length?`${list.length} 個字，今天複習 ${due} 個${fresh?`，還有 ${fresh} 個沒練過`:""}`:"把不熟的字收進來，遊戲會排時間讓你重複看到"}</p>
+  ${list.length?`<button class="btn main big" data-act="start" data-mode="mix" data-scope="${MINE}">練單字庫</button><button class="btn" data-act="minelisten">🎧 用聽的</button>`:""}</section>`}
+  <form class="box stack" id="mineform"><h2>${e?"編輯這個字":"加一個字"}</h2>
+    ${f("mw_term","英文",e?.term,"receipt",en)}${f("mw_zh","中文",e?.zh,"收據")}
+    <details ${d||e?.memory_hook?"open":""}><summary>加例句和記憶畫面（可以不填）</summary><div class="stack" style="margin-top:12px">${f("mw_ex","英文例句",d?.en,"Could I have a receipt?",en)}${f("mw_exzh","例句中文",d?.zh,"可以給我收據嗎？")}${f("mw_hook","記憶畫面",e?.memory_hook,"想一個好笑的畫面")}</div></details>
+    <div class="row"><button class="btn main" style="flex:1" type="submit">${e?"存起來":"收進單字庫"}</button>${e?'<button class="btn" type="button" data-act="go" data-v="mine">取消</button>':""}</div></form>
+  ${e?"":`<details class="box" id="mw_more"><summary>一次貼很多個字</summary><div class="stack" style="margin-top:12px"><label class="field">一行一個，英文在前、中文在後<textarea id="mw_bulk" style="font:16px/1.6 var(--zh)" placeholder="receipt 收據&#10;boarding pass 登機證"></textarea></label><button class="btn main" data-act="minebulk">全部收進單字庫</button></div></details>
+  ${list.length?`<div class="words">${list.map((c,i)=>Mine.row(c,i)).join("")}</div>`:""}<p class="soft small">場景裡的卡片和每題答完後，也有「⭐ 不熟，收進單字庫」可以點。</p>`}</div>`;
+}
+
 /* === 12 事件與啟動 === */
 const ACT={
   go:d=>go(d.v), scene:d=>go("scene",{id:d.id}), card:d=>openCard(d.id), sos:openSos, close:()=>$("#dlg").close(),
@@ -1150,6 +1247,13 @@ const ACT={
   mic:()=>Mic.start(), selfshow:()=>Mic.selfShow(), self:d=>{const ok=!!d.ok;finish(ok,$(".opt.right"),Math.max(FAST,G.q.selfMs));}, // 自評不列入「秒答」
   rtoggle:()=>Radio.toggle(), rmove:d=>Radio.move(+d.d),
   rmode:d=>{Radio.mode=d.m;render();}, rblind:()=>{Radio.blind=!Radio.blind;render();},
+  mark:(d,el)=>{
+    const on=!Mine.marked(d.id); Mine.mark(d.id,on); if(!el.closest("#fb"))toast(on?"收進單字庫了，今天開始重新複習。":"已從單字庫拿掉，學習紀錄還在。"); // 答題畫面不跳提示，免得蓋住「下一題」
+    const c=CARDS.get(d.id),g=$("#dlg"); if(g.open&&g.contains(el)){const y=g.scrollTop;openCard(d.id);g.scrollTop=y;} const fb=$("#fb [data-act=mark]"); if(fb?.dataset.id===d.id){fb.previousElementSibling.textContent=dueText(c);fb.outerHTML=Mine.star(c);}
+  },
+  minebulk:()=>Mine.bulk(), minelisten:()=>{Radio.range="mine";Radio.i=0;go("radio");},
+  mineedit:d=>{$("#dlg").close();go("mine",{edit:d.id});},
+  minedel:d=>{const c=CARDS.get(d.id);confirmBox("刪除這個字？",`「${c.term}」會從單字庫移除，登入同一個 Google 帳號的其他裝置也會一起移除。`,"刪除",()=>{Mine.remove(d.id);go("mine");toast("已刪除。");});},
   import:()=>{const t=$("#json").value.trim();t?importPack(t):msg("先把教材 JSON 貼進上面的格子。");},
   pickpack:()=>$("#filepack").click(), pickbackup:()=>$("#filebackup").click(), sample:()=>download("教材範例_紀念品店.json",SAMPLE),
   rmpack:d=>{const p=state.imported[+d.i];confirmBox("移除這份教材？",`「${p.scene_title}」匯入的 ${p.cards.length} 張卡會移除，學習紀錄會保留，重新匯入就能接著用。`,"移除",()=>{state.removed[p.scene_id]=Date.now();state.imported=state.imported.filter(x=>x.scene_id!==p.scene_id);save();rebuild();render();});},
@@ -1161,6 +1265,7 @@ const ACT={
   install:async()=>{const e=Install.ev;Install.ev=null;await e?.prompt();render();}
 };
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b&&!b.disabled)ACT[b.dataset.act]?.(b.dataset,b);else if(e.target===$("#dlg"))$("#dlg").close();});
+document.addEventListener("submit",e=>{e.preventDefault();if(e.target.id==="mineform")Mine.submit();});
 document.addEventListener("change",async e=>{
   const t=e.target;
   if(t.id==="goal"){state.settings.goal=+t.value;state.settings.at=Date.now();const d=state.daily[dayKey()];if(d&&d.n>=state.settings.goal)d.met=true;save();renderChrome();}
@@ -1169,7 +1274,7 @@ document.addEventListener("change",async e=>{
   if(t.id==="range"){const was=Radio.playing;Radio.stop();Radio.range=t.value;Radio.i=0;if(was)Radio.start();Radio.draw();}
   if(t.id==="filepack"||t.id==="filebackup"){const f=t.files[0];t.value="";if(!f)return;let text;try{text=await f.text();}catch{return toast("讀不到這個檔案，請再選一次。");}t.id==="filepack"?importPack(text):restoreBackup(text);}
 });
-$("#dlg").addEventListener("close",()=>{ask=null;if(!Radio.playing)Speech.stop();if(view.name!=="game"&&view.name!=="data"&&view.name!=="radio")render();});
+$("#dlg").addEventListener("close",()=>{ask=null;if(!Radio.playing)Speech.stop();if(view.name!=="game"&&view.name!=="data"&&view.name!=="radio"&&!Mine.typing())render();});
 document.addEventListener("visibilitychange",()=>{if(Sync.on&&Sync.fresh)Sync.run();if(document.visibilityState==="visible"){Sync.renew();if(Radio.playing)Radio.wake();if(view.name==="home"&&!$("#dlg").open)render();}});
 
 addEventListener("online",()=>{if(Sync.on)Sync.run();});
